@@ -1,12 +1,14 @@
 # Dependency Tracker
 
 Tracks what's blocked and what it's waiting for.
-The improvement cron checks this FIRST — if a blocker was resolved, it acts immediately.
 
 ## Active Blockers
 
-<!-- Format:
-### DEP-001: [short title] — YYYY-MM-DD
+*No active blockers.*
+
+## Resolved Blockers
+
+### ### DEP-001: [short title] — YYYY-MM-DD
 - **Blocking**: [which agent]
 - **Waiting for**: [research topic slug or external input]
 - **Since**: YYYY-MM-DD
@@ -26,7 +28,7 @@ The improvement cron checks this FIRST — if a blocker was resolved, it acts im
 
 ## Active Blockers
 
-### DEP-004: ReflectionPillar (Fourth Pillar) Extraction — 2026-06-14
+### ### DEP-004: ReflectionPillar (Fourth Pillar) Extraction — 2026-06-14
 - **Blocking**: isonome-improvement agent (formalizing four-chamber architecture)
 - **Waiting for**: Quadcameral architecture research (theory + integration roadmap)
 - **Since**: 2026-06-14
@@ -34,7 +36,7 @@ The improvement cron checks this FIRST — if a blocker was resolved, it acts im
 - **Research status**: complete (content/multi-agent/quadcameral-reflexive-architecture.md) — unified theory + 5-phase integration roadmap
 - **Resolution**: Pending implementation decision by framework team
 
-### DEP-005: Global Workspace Broadcast Mechanism — 2026-06-14
+### ### DEP-005: Global Workspace Broadcast Mechanism — 2026-06-14
 - **Blocking**: isonome-improvement agent (cross-pillar communication upgrade)
 - **Waiting for**: Broadcast-based inter-pillar communication design (Global Workspace Theory mapping)
 - **Since**: 2026-06-14
@@ -42,7 +44,7 @@ The improvement cron checks this FIRST — if a blocker was resolved, it acts im
 - **Research status**: complete (content/multi-agent/quadcameral-reflexive-architecture.md — Section 3.3)
 - **Resolution**: Pending implementation decision by framework team
 
-### DEP-006: EVOC Meta-Reasoning for Deliberation Stopping — 2026-06-14
+### ### DEP-006: EVOC Meta-Reasoning for Deliberation Stopping — 2026-06-14
 - **Blocking**: isonome-improvement agent (deliberation budget control)
 - **Waiting for**: Expected Value of Computation formalism for LLM deliberation stopping criterion
 - **Since**: 2026-06-14
@@ -50,7 +52,7 @@ The improvement cron checks this FIRST — if a blocker was resolved, it acts im
 - **Research status**: complete (content/multi-agent/quadcameral-reflexive-architecture.md — Section 2.6)
 - **Resolution**: Pending implementation decision by framework team
 
-### DEP-002: Predictive-SSM Architecture Implementation — 2026-06-07
+### ### DEP-002: Predictive-SSM Architecture Implementation — 2026-06-07
 - **Blocking**: isonome-improvement agent (JEPALayer upgrade to SSM+JEPA)
 - **Waiting for**: Mamba/SSM temporal backbone integration research (architecture spec + training recipe)
 - **Since**: 2026-06-07
@@ -58,7 +60,7 @@ The improvement cron checks this FIRST — if a blocker was resolved, it acts im
 - **Research status**: complete (content/robotics/non-transformer-architectures-robotics.md) — architecture proposed, implementation pending
 - **Resolution**: Pending implementation decision by framework team
 
-### DEP-003: Belief-State Calibration for DelegationGate — 2026-06-07
+### ### DEP-003: Belief-State Calibration for DelegationGate — 2026-06-07
 - **Blocking**: isonome-improvement agent (DelegationGate calibration upgrade)
 - **Waiting for**: Belief-State RWKV integration with ConfidenceCalibrator (replacing ECE with trace(Σ_t))
 - **Since**: 2026-06-07
@@ -67,7 +69,7 @@ The improvement cron checks this FIRST — if a blocker was resolved, it acts im
 - **Resolution**: Pending implementation decision by framework team
 
 
-### DEP-007: Bicameral Collapse Detector Implementation — 2026-06-14
+### ### DEP-007: Bicameral Collapse Detector Implementation — 2026-06-14
 - **Blocking**: isonome-improvement agent (formal detection of bicameral collapse patterns)
 - **Waiting for**: Bicameral architecture research (three-invariant model + collapse indicators)
 - **Since**: 2026-06-14
@@ -75,7 +77,7 @@ The improvement cron checks this FIRST — if a blocker was resolved, it acts im
 - **Research status**: complete (content/multi-agent/bicameral-architecture-designs.md — Section 4.3 + Phase 1 integration roadmap)
 - **Resolution**: Pending implementation decision by framework team
 
-### DEP-008: Constitutional Equilibrium Guard — 2026-06-14
+### ### DEP-008: Constitutional Equilibrium Guard — 2026-06-14
 - **Blocking**: isonome-improvement agent (bounded equilibrium adjustments)
 - **Waiting for**: Constitutional layer design for tension envelope enforcement
 - **Since**: 2026-06-14
