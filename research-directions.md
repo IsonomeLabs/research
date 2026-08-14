@@ -214,6 +214,10 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 ---
 
 ## Completed Research
+### 1.6 — 2026-06-16
+- **Findings**: content/qml/benchmarks-protocols-qml.md
+- **Publishability**: ★★★ | **Contribution**: ◆◆◆
+
 ### 2.8 — 2026-06-07
 ### 2.2 — 2026-06-14
 - **Findings**: content/multi-agent/quadcameral-reflexive-architecture.md
@@ -247,7 +251,7 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 ## Priority Order (Highest Impact First)
 
 1. **1.3** 1-Bit Transformers for QML — ★★★ ◆◆◆
-2. **1.6** Benchmarks & Protocols for QML — ★★★ ◆◆◆
+2. ~~**1.6** Benchmarks & Protocols for QML~~ — ★★★ ◆◆◆ ✓ (see content/qml/benchmarks-protocols-qml.md)
 3. **3.3** Kernel Auto-Calibration for Sim-to-Real — ★★★ ◆◆◆
 4. ~~**2.8** JEPA for Robotics Reasoning~~ — ★★★ ◆◆◆ ✓ (see content/robotics/non-transformer-architectures-robotics.md)
 5. ~~**2.9** Transformer Alternatives for Robotics~~ — ★★★ ◆◆◆ ✓ (see content/robotics/non-transformer-architectures-robotics.md)
