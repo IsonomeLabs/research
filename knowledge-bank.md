@@ -468,3 +468,4 @@ Feedback → Engine.apply_feedback()
 <!-- Every agent adds one line per session -->
 <!-- Format: [AGENT] YYYY-MM-DD HH:MM — [did this] | blockers: [N] | discoveries: [N] | bank entries: [N] -->
 [RESEARCH] 2026-06-16 10:30 — Benchmarks & Protocols for QML (topic 1.6): QMLBench (15 benchmarks, 5 tiers), QMLSys Protocol, NQS normalization, 3-prong advantage detection. Direct isonome integrations: EquilibriumEngine stress tests, DelegationGate calibration, Mneme rehearsal, Cognition attention. | blockers: 0 | discoveries: 2 | bank entries: 5
+[RESEARCH] 2026-08-14 — Homeostatic Agent Regulation: Infinitesimal homeostasis (singularity theory) connected to multi-axis PID control. Homeostasis matrix H, det(H)=0 as design constraint, period homeostasis for oscillatory axes, dynamic homeodynamics in multi-timescale systems. Gap: multi-agent homeostasis coordination. | blockers: 0 | discoveries: 3 | bank entries: 1
