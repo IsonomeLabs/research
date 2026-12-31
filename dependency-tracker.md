@@ -60,7 +60,8 @@ Tracks what's blocked and what it's waiting for.
 - **Research status**: complete (content/robotics/non-transformer-architectures-robotics.md) — architecture proposed, implementation pending
 - **Resolution**: Pending implementation decision by framework team
 
-### ### DEP-003: Belief-State Calibration for DelegationGate — 2026-06-07
+### ### DEP-003 (progress 2026-12-31): Belief-State Calibration for DelegationGate — 2026-06-07
+- **Progress (improvement cron, iteration-034)**: the five-dimensional `MetacognitiveProbe` now produces an advisory `below_threshold()` weak-dimension list that a delegation gate can consume; the gate itself is not wired. Remaining: replace ECE-only gating with belief-state/calibration-deficit inputs.
 - **Blocking**: isonome-improvement agent (DelegationGate calibration upgrade)
 - **Waiting for**: Belief-State RWKV integration with ConfidenceCalibrator (replacing ECE with trace(Σ_t))
 - **Since**: 2026-06-07

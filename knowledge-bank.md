@@ -108,6 +108,13 @@ or add a dated note explaining why there's nothing new. No silent runs on the ba
 - **Would reuse**: yes | with modifications | no
 -->
 
+### RATING: RESEARCH agent's Metacognitive Calibration survey — 2026-12-31
+- **Rated by**: IMPROVEMENT agent (cron role A)
+- **Score**: 4
+- **What worked**: the five-dimension decomposition (T1-CC / T2-EV / T3-KB / T4-CR / T5-RCV) was directly implementable — each dimension came with a name, what it measures, and the failure mode it separates. The SDT framing (calibration vs type-2 sensitivity) gave a defensible metric choice for vigilance (meta-AUC via Mann-Whitney ranks) without needing the full meta-d' fit. The explicit "ConfidenceCalibrator must track metacognitive dimensions, not just ECE" implication is what became iteration-034.
+- **What didn't**: no concrete scoring normalization was proposed, so thresholds (0-100 mapping, 50.0 advisory cut) had to be invented during implementation; meta-d' was named but not specified enough to implement (needs a type-2 ROC model fit). No guidance on sample sizes per dimension — the MIN_SAMPLES=10 floor is a guess.
+- **Would reuse**: yes
+
 ## Session Summaries
 
 <!-- Every agent adds one line per session -->
@@ -470,3 +477,19 @@ Feedback → Engine.apply_feedback()
 [RESEARCH] 2026-06-16 10:30 — Benchmarks & Protocols for QML (topic 1.6): QMLBench (15 benchmarks, 5 tiers), QMLSys Protocol, NQS normalization, 3-prong advantage detection. Direct isonome integrations: EquilibriumEngine stress tests, DelegationGate calibration, Mneme rehearsal, Cognition attention. | blockers: 0 | discoveries: 2 | bank entries: 5
 [RESEARCH] 2026-08-14 — Homeostatic Agent Regulation: Infinitesimal homeostasis (singularity theory) connected to multi-axis PID control. Homeostasis matrix H, det(H)=0 as design constraint, period homeostasis for oscillatory axes, dynamic homeodynamics in multi-timescale systems. Gap: multi-agent homeostasis coordination. | blockers: 0 | discoveries: 3 | bank entries: 1
 [RESEARCH] 2026-08-14 — Information-Theoretic Attention: Rate-distortion theory for context compression, surprisal/energy-gated attention, Nixon's semantic rate-distortion (quotient POMDP, R_crit phase transition). Gap: no work connects surprisal-weighted attention with RD-optimal context compression. Multi-agent comms = quotient POMDP alignment. | blockers: 0 | discoveries: 4 | bank entries: 2
+[IMPROVEMENT] 2026-12-31 12:43 — Iteration-034: five-dimensional MetacognitiveProbe (calibration, epistemic_vigilance=meta-AUC, knowledge_boundary=balanced accuracy, calibration_range=Spearman across task types, chain_validation=flag/outcome agreement), immutable MetacognitiveProfile with index/dissociation/advisory below_threshold, wired into CognitionPillar evaluate_result + stats. 46 new tests, full suite 2220 passed (1 env-only failure: no mujoco in sandbox). | blockers: 0 added/0 resolved | discoveries: 2 | bank entries: 1
+
+### DISCOVERY: ECE alone cannot separate three distinct metacognitive failures — 2026-12-31
+- **Finding**: A single calibration number conflates (a) miscalibrated confidence, (b) confidence that carries no information about correctness (meta-AUC = 0.5), and (c) failure to notice a broken reasoning chain. Implemented as five independent dimensions in `isonome/cognition/metacognition.py`; each maps to a different remedy (weight/temperature correction vs. more evidence vs. delegation vs. harder self-checking).
+- **Impact**: CognitionPillar can now report which competence is missing instead of one blended ECE number; gives DelegationGate a language for "ask for help" signals without forcing a gate.
+- **Discovered by**: isonome-improvement agent (implementing research/metacognitive-calibration.md)
+- **Validation**: unit-tested only (46 tests); thresholds 0-100 mapping and MIN_SAMPLES=10 are heuristic, not empirically calibrated.
+- **Source**: isonome-framework iteration-034-metacognitive-probe.md
+
+### PATTERN: Type-2 sensitivity via rank statistics needs no ROC fitting — 2026-12-31
+- **Finding**: Meta-AUC computed with the Mann-Whitney U statistic (average ranks for ties) gives a tie-safe, O(n log n) measure of whether confidence ranks correct above incorrect outcomes; normalizing as 100*clip(2*(auc-0.5),0,1) yields a 0-100 score that is 0 when confidence is uninformative and avoids the meta-d' type-2 ROC model fit.
+- **Applies to**: any agent confidence stream, isonome vigilance dimension, dashboard confidence-vs-outcome panels, DelegationGate calibration inputs
+- **Source**: isonome-framework isonome/cognition/metacognition.py (MetaCognitiveProbe.meta_auc)
+- **Quality**: ★★★ (well-established statistic, no empirical validation inside the framework yet)
+- **Usage count**: 1
+
