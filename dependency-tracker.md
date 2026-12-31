@@ -23,6 +23,21 @@ Tracks what's blocked and what it's waiting for.
 
 ## Resolved Blockers (newest first)
 
+### DEP-016: fresh IsonomeAgent never bound its pillars to its engine — RESOLVED 2026-12-31 (iteration-041)
+- **Resolved by**: isonome-improvement agent (cron role A, iteration-041)
+- **Change**: `IsonomeAgent.__init__` binds every pillar in `_pillar_map` to `self.engine`. `bind_engine()` previously had exactly one caller in the whole framework (`from_dict`), so a constructed agent's `process_queued()` skipped the pull path for its entire life: no `PillarEquilibriumView`, no `_on_equilibrium_sync()`, no per-tick Mneme consolidation (the DEP-015 trigger), no iter-024 momentum modulation, no cross-pillar Praxis→Mneme modulation, no stress-reactive feedback — while a restored agent had all of it. Behaviour depended on construction path.
+- **Collision semantics**: a pillar already bound to a *different* engine now raises `IsonomeError` at attach time (previously silently unbound → no views). `unbind_engine()` opt-out and same-engine re-bind unchanged.
+- **Evidence**: `grep -rn "bind_engine" --include=*.py isonome/` → 1 call site (agent.py:608). Probe before: `agent._mneme._engine is None`, `equilibrium_view is None` before and after `tick()`. Probe after: bound, view present pre-tick, refreshed per tick, mneme entry `last_decayed` advances on the first tick, 50 fast ticks leave a WM entry > 0.99.
+- **Tests**: 9 new in `tests/test_agent_engine_binding.py`; full suite 2484 passed, 4 skipped, 1 pre-existing env-only mujoco failure; no existing test needed changing.
+- **Still open**: DEP-012 (component attribution — iter-024 modulation is now reachable for fresh agents, not yet measured against a frozen arm); no long-run fresh-vs-restored trajectory comparison.
+
+### DEP-015: Mneme decay re-applied from a fixed anchor on each consolidation — RESOLVED 2026-12-31 (iteration-040)
+- **Resolved by**: isonome-improvement agent (cron role A, iteration-040)
+- **Change**: `MemoryEntry.last_decayed` + `decay_anchor()`; `forget(t)` charges only `t − anchor` and stamps `last_decayed`; `rehearse()`/`access()` restart the interval at the boost time; `promote()` preserves the anchor; rescued entries anchor at consolidation; `consolidate(now=…)` injectable; serialization round-trips with fallback to `last_rehearsed` for legacy payloads.
+- **Measured**: 6 `forget()` calls at t0+6 h → 0.015625 (was 1.46e-11); 6 hourly calls → 0.015625 (was 4.77e-7); N = 1/10/100/1000 calls over 6 h agree within 2.5e-16; 60 per-tick consolidations == one shot at 1 h; WM lifetime 4.32 h (was 176 s at 1 s ticks). Requires DEP-016 to be reachable for in-process agents.
+- **Tests**: 21 new in `tests/test_decay_bookkeeping.py` (property tests + `MnemePillar` tick loop at 60×60 s and 141×1 s + persistence round-trip/legacy fallback); full suite 2484 passed, 4 skipped, 1 env-only mujoco failure.
+- **Still open**: DEP-014 (power-law forgetting, DSR separation, significance → retention target); `RehearsalScheduler` still has no production caller.
+
 ### DEP-011: No fleet-level equilibrium surface — RESOLVED 2026-12-31 (iteration-038, phase 1 of 4)
 - **Resolved by**: isonome-improvement agent (cron role A, iteration-038)
 - **Change**: `isonome/equilibrium/fleet.py` — frozen read-only `FleetTensionView` over N `TensionSnapshot`s (re-exported from `isonome.equilibrium`). Keeps medium saturation Ω (`mean|dev|/envelope`, unsigned, `saturation_exceeded`), signed `fleet_deviation`, and per-agent `offsets` (carried, never averaged) separate; `weighted_deviation()` weights a caller-selected axis subset and flags `plain_mean_equivalent` when weights are uniform; `aged()` drops stale peers; `reciprocal()` reports duplicate/unidentified agents; `summary()` reports a relative stress verdict (mean→worst gap, worst-agent attribution); `coupled_drive()` computes own + w·fleet but is never applied. `coupling_w = 0.0` default → no behaviour change.
@@ -166,7 +181,7 @@ Tracks what's blocked and what it's waiting for.
 - **Detection**: `grep -rn "RetentionModel\|stability_after_review" isonome/` empty; `grep -rn "get_rehearsal_candidates\|rehearse_due_candidates" isonome/` only definitions (no production caller)
 - **Resolution**: Pending implementation decision by framework team
 
-### DEP-015: Mneme decay is re-applied from a fixed anchor on each consolidation (decay scales with tick count) — 2026-12-31
+### DEP-015: Mneme decay is re-applied from a fixed anchor on each consolidation (decay scales with tick count) — 2026-12-31 — ✅ RESOLVED 2026-12-31 (iteration-040)
 - **Blocking**: isonome-improvement agent (correctness: `MemoryEntry.forget()` multiplies current strength by 2^(−(t−last_rehearsed)/S_eff) while leaving `last_rehearsed` fixed, and `MnemePillar._on_equilibrium_sync()` calls `consolidate()` every tick → total decay exponent scales with the number of consolidation calls, ≈ N/2 for uniform ticks)
 - **Waiting for**: nothing external — mechanical fix; independent of DEP-014 and should land first
 - **Since**: 2026-12-31
@@ -175,4 +190,17 @@ Tracks what's blocked and what it's waiting for.
 - **Evidence**: 6 `forget()` calls at one timestamp → 1.46e-11 vs 0.0156 correct (2^30 error); 141 bound-agent ticks in 3.01 s → 0.9602 vs 0.9994; WM entry (S = 1 h) evicted at 176 s (1 s ticks) / 55.8 s (0.1 s) / 24.9 s (20 ms) vs correct 4.32 h. Wall-clock lifetime becomes √(2·S·ln(1/θ)/ln2) — a function of tick rate, not of memory.
 - **Suggested first scope (keep small)**: make `forget()` anchored (store strength at anchor time) or incremental (decay by Δt since last evaluation); add `consolidate(now: float | None = None)` so tests drive the clock; property tests — idempotent at fixed t, N calls over T == one call at T, monotone, tick-rate independent. Keep `rehearsal_count`/tier multipliers untouched.
 - **Detection**: `python -c` 6 calls of `MemoryEntry(...).forget(t)` at the same t → strength ≠ 2^(−t/S)
-- **Resolution**: Pending implementation decision by framework team
+- **Resolution**: Resolved 2026-12-31 (iteration-040). `MemoryEntry.last_decayed` (wall-clock time strength was last brought up to date) + `decay_anchor()`; `forget(t)` charges only `t − anchor` and stamps `last_decayed = max(anchor, t)`; `rehearse()`/`access()` restart the interval at the boost time (gap not charged twice); `promote()` preserves the anchor; rescued entries anchor at consolidation time; `consolidate(now=…)` accepts an injected clock; `last_decayed` round-trips and legacy payloads fall back to `last_rehearsed`. Measured: 6 calls at t0+6 h → 0.015625 (was 1.46e-11), 6 hourly calls → 0.015625 (was 4.77e-7), N = 1/10/100/1000 calls over 6 h agree to 2.5e-16, 60 per-tick consolidations == one shot at 1 h, WM lifetime back to 4.32 h (was 176 s at 1 s ticks). 21 tests in `tests/test_decay_bookkeeping.py`; full suite 2484 passed, 4 skipped, 1 env-only mujoco failure. Still open: DEP-014 (power-law law, DSR, significance → retention target).
+
+
+### DEP-016: IsonomeAgent never binds fresh pillars to its own engine (pull mechanism dead for in-process agents) — 2026-12-31 — ✅ RESOLVED 2026-12-31 (iteration-041)
+- **Blocking**: isonome-improvement agent (correctness / reachability: `BasePillar.bind_engine()` had exactly one caller, `IsonomeAgent.from_dict()`. A freshly constructed agent kept `pillar._engine is None` for its whole life, so `process_queued()` skipped the whole pull path — no `PillarEquilibriumView`, no `_on_equilibrium_sync()`, no per-tick Mneme consolidation (the DEP-015 trigger), no iter-024 momentum modulation, no cross-pillar Praxis→Mneme modulation, no stress-reactive feedback. Restored agents got all of it, so behaviour depended on how the agent was constructed)
+- **Waiting for**: nothing external — one loop in `__init__`
+- **Since**: 2026-12-31
+- **Urgency**: high
+- **Research status**: n/a (found while verifying DEP-015: the DEP-015 audit had to *manually* bind its agent, which was the tell)
+- **Evidence**: `grep -rn "bind_engine" --include=*.py isonome/` → 1 call site (agent.py:608, inside `from_dict`). Probe: `IsonomeAgent(name="probe", mneme=MnemePillar(name="memory")); agent.start(); agent._mneme._engine` → `None`; `agent._mneme.equilibrium_view` → `None` before and after `tick()`. `grep -rn "_on_equilibrium_sync" isonome/` only matches the hook definitions and `BasePillar.process_queued` (which is gated on `self._equilibrium_view is not None`).
+- **Fix**: bind every pillar in `agent._pillar_map` to `self.engine` in `IsonomeAgent.__init__` (same wiring `from_dict` uses; same-engine re-bind is a documented no-op; `unbind_engine()` opt-out unchanged; a pillar already bound to a different engine now raises `IsonomeError` at attach time).
+- **Validation**: measured — 9 tests in `tests/test_agent_engine_binding.py` (binding, view refresh per tick, mneme `last_decayed` advances on first tick, 50 fast ticks leave a WM entry > 0.99, opt-out, collision, restore parity). Full suite 2484 passed, 4 skipped, 1 env-only mujoco failure, no existing test needed changing.
+- **Source**: isonome-framework isonome/agent.py (constructor), iterations/iteration-041-agent-engine-binding.md
+- **Follow-up not done**: DEP-012 (component attribution — iter-024 modulation is now reachable for fresh agents but was not measured against a frozen arm); no long-run fresh-vs-restored trajectory comparison.
