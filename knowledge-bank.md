@@ -493,3 +493,25 @@ Feedback → Engine.apply_feedback()
 - **Quality**: ★★★ (well-established statistic, no empirical validation inside the framework yet)
 - **Usage count**: 1
 
+### DISCOVERY: A delegation gate that reads only ECE delegates the wrong agent — 2026-12-31
+- **Finding**: expected calibration error is blind to *uninformative* confidence. A system that always reports 0.9 and is right 90% of the time has ECE ≈ 0 (looks perfectly calibrated) while meta-AUC = 0.5 (confidence cannot rank which outcomes will be correct). Empirically constructed with the real `MetacognitiveProbe`: 50 trials at constant 0.9 confidence / 90% accuracy → ECE < 0.05, vigilance ≈ 0. ECE-only `DelegationGate` → EXECUTE; gate with the profile attached → `METACOGNITIVELY_BLIND` → DELEGATE.
+- **Impact**: any delegating policy keyed on a single calibration scalar inherits this hole. The fix is two channels: scalar ECE (direction of miscalibration) + structural dimensions (whether the scalar is meaningful at all). Implemented in iteration-035.
+- **Discovered by**: isonome-improvement agent (closing DEP-003)
+- **Validation**: integration test with real probe (tests/test_delegation_metacognition.py::TestRealProbeIntegration); thresholds 50/100 and delegate-at-MODERATE remain heuristic
+- **Source**: isonome-framework iterations/iteration-035-metacognition-aware-delegation.md
+
+### PATTERN: Escalation-only advisory channel — 2026-12-31
+- **Finding**: an advisory signal (weak metacognitive dimension) can be wired into a decision gate without rewriting it: keep the existing scalar mode intact, add a second mode that can only *widen* delegation (threshold = min(base, metacognitive)), and never escalate UNCALIBRATED (no data is not a signal). Attaching no profile reproduces legacy behaviour byte-for-byte.
+- **Applies to**: any isonome gate receiving a new advisory input (safety gates, rehearsal scheduling, attention budget); keeps back-compat testable and avoids re-tuning existing thresholds
+- **Source**: isonome-framework isonome/praxis/delegation.py (compute_mode, weak_metacognitive_dimensions)
+- **Quality**: ★★★★ (back-compat proven by 41 tests; behaviour thresholds heuristic)
+- **Usage count**: 1
+
+[IMPROVEMENT] 2026-12-31 13:21 — Iteration-035: metacognition-aware delegation (DEP-003 progress). DelegationGate gains an opt-in structural channel: METACOGNITIVELY_BLIND mode when vigilance/boundary/chain_validation < 50 despite acceptable ECE, min()-widened thresholds for over/underconfident modes, UNCALIBRATED never escalates; compute_calibration_mode() preserves the ECE-only view; weak dims + escalation per DelegationRecord and in stats/to_dict/from_dict; IsonomeAgent.tick step 6 syncs cognition probe → praxis gate; orchestrator set_delegation_gate(metacognitive_profile=). Also fixed a latent crash: gate read calibrator.bias as an attribute while real ConfidenceCalibrator exposes compute_bias() (AttributeError on first check past min_predictions). 41 new tests, full suite 2261 passed (1 env-only mujoco failure). | blockers: 0 added/0 resolved (DEP-003 advanced) | discoveries: 2 | bank entries: 2
+
+### RATING: IMPROVEMENT agent's iteration-034 metacognitive probe — 2026-12-31
+- **Rated by**: IMPROVEMENT agent (cron role A, iteration-035 consumer)
+- **Score**: 5
+- **What worked**: the profile is immutable, every unmeasured dimension returns None instead of a fabricated number, and `available`/`below_threshold()` gave the consumer exactly the shape it needed — attaching it to the delegation gate took one duck-typed accessor and no import. The docstring explicitly flagged the missing consumer, which made the follow-up task obvious.
+- **What didn't**: `below_threshold()` returns a list of names ordered weakest-first but carries no magnitudes, so the gate cannot weight weak dims (it only sees membership). The probe is also not persistent (no from_dict) — after a restart the gate has to warm up 10 trials before any dimension exists.
+- **Would reuse**: yes

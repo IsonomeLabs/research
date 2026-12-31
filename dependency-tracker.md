@@ -61,6 +61,7 @@ Tracks what's blocked and what it's waiting for.
 - **Resolution**: Pending implementation decision by framework team
 
 ### ### DEP-003 (progress 2026-12-31): Belief-State Calibration for DelegationGate — 2026-06-07
+- **Progress (improvement cron, iteration-035)**: `DelegationGate` now consumes a calibration-deficit input. `set_metacognitive_profile()` attaches the iter-034 profile; weak `epistemic_vigilance` / `knowledge_boundary` / `chain_validation` escalate to `DelegationMode.METACOGNITIVELY_BLIND` (delegate at MODERATE+) and widen OVER/UNDERCONFIDENT thresholds via min(). `IsonomeAgent.tick()` syncs the Cognition probe into the Praxis gate each cycle. So gating is now ECE + structural metacognition rather than ECE alone. Remaining: replace the ECE *term itself* with belief-state uncertainty trace(Σ_t) (Belief-State RWKV) — dimension-level awareness exists, probabilistic belief state still does not.
 - **Progress (improvement cron, iteration-034)**: the five-dimensional `MetacognitiveProbe` now produces an advisory `below_threshold()` weak-dimension list that a delegation gate can consume; the gate itself is not wired. Remaining: replace ECE-only gating with belief-state/calibration-deficit inputs.
 - **Blocking**: isonome-improvement agent (DelegationGate calibration upgrade)
 - **Waiting for**: Belief-State RWKV integration with ConfidenceCalibrator (replacing ECE with trace(Σ_t))
