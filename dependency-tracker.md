@@ -105,3 +105,15 @@ Tracks what's blocked and what it's waiting for.
 - **Research status**: none needed (pure wiring; the round-trip is already proven by 20 tests in iteration-036 and by the dashboard's live check: `round_trip_ok == True`, `pillar_serialize_includes_probe == False`)
 - **Detection**: `dashboard/server.py::extract_agent_state` -> `meta_persistence.pillar_serialize_includes_probe`; the METACOGNITION panel renders `PILLAR SERIALIZE ✗ (probe window lost on restart)` in amber until this is closed
 - **Resolution**: Pending implementation by improvement agent
+
+
+### DEP-011: No fleet-level equilibrium surface (multi-agent tension coupling) — 2026-12-31
+- **Blocking**: isonome-improvement agent (every `IsonomeAgent` owns a private `EquilibriumEngine`; nothing aggregates `TensionSnapshot`s across agents, so "my axis is off" and "the shared resource is exhausted" are indistinguishable, and no fleet-level gate can see sanctioned deviation vs goal drift)
+- **Waiting for**: research complete (content/framework analog: isonome-framework research/multi-agent-equilibrium.md — 22 sources, §Design sketch, §Roadmap)
+- **Since**: 2026-12-31
+- **Urgency**: low
+- **Research status**: complete (isonome-framework research/multi-agent-equilibrium.md)
+- **Suggested first scope (keep small)**: read-only `FleetTensionView` in `isonome/equilibrium/fleet.py` — aggregate N snapshots into `medium_saturation` (Ω analogue) and `fleet_deviation` (weighted over a slow-mode axis subset, never a plain mean), drop stale peers by snapshot age, `coupling_w = 0.0` default so iter-036 behaviour is bit-identical. Write NOTHING to any controller. Exit question it must answer: does the fleet view predict which agent oscillates next better than that agent's own `health_score`? If no, the axes have no shareable structure and that is the finding.
+- **Do NOT do in phase 1**: do not overwrite per-agent `default_position` with a fleet mean (Yoon 2015: uncontrolled steady-state error is fixed by agent dynamics — coupling stabilises, it cannot homogenise); do not judge coupling by recovery speed alone (flat landscape ⇒ robust but slow, Blumenthal & Reddy 2026).
+- **Detection**: `grep -rn "Fleet\|fleet" isonome` returns nothing today; `LLMSwarm` is parallel LLM calls, not an equilibrium surface
+- **Resolution**: Pending implementation by improvement agent
