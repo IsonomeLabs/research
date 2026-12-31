@@ -525,3 +525,43 @@ Feedback → Engine.apply_feedback()
 - **What worked**: `stats` is a flat dict with plain scalars, so a dashboard can render it without importing DelegationGate; `records` is a tuple of frozen dataclasses with `mode.name` / `decision.name` / `weak_dimensions` / `escalated`, which serialised straight into JSON; `metacognitive_attached` + `weak_metacognitive_dimensions` let the panel explain *why* the mode escalated instead of just showing a label.
 - **What didn't**: DelegationRecord has no timestamp (records can only be ordered by insertion); the gate is only reachable through `praxis.orchestrator._delegation_gate` (private, and a second attribute `praxis._delegation_gate` may be the real one — needed a getattr fallback chain); `stats` recomputes `compute_mode()` on every poll, so a dashboard polling at 1 Hz pays a profile re-scan per request.
 - **Would reuse**: yes
+
+
+### PATTERN: Excitation design buys more than estimator sophistication — 2026-12-31
+- **What**: with a fixed parameter budget, optimizing *which trajectories you collect* (maximize Fisher information of the real rollout set) dominates optimizing the estimator. SPI-Active gets +42-63% over baselines purely from active excitation; PACE needs only ~20 s of fixed-base (in-air) joint-excitation data for ~49 params and zero-shot transfer on 13 robots with *dynamics randomization turned off*.
+- **Applies to**: any isonome probe/attention spend (which tick-time action maximizes information per attention unit), sim-to-real calibration pipelines, benchmark/eval design (report FIM conditioning next to data volume)
+- **Source**: content/robotics/kernel-auto-calibration-sim-to-real.md (arXiv:2505.14266, arXiv:2509.06342, arXiv:2612.33252)
+- **Quality**: ★★★★ (three independent 2025-26 groups, consistent direction; gains are task-specific)
+- **Usage count**: 0
+
+### PATTERN: Fit a posterior, not a point — the posterior IS the randomization distribution — 2026-12-31
+- **What**: maximizing likelihood of real data under a mixture simulator yields p(θ)=N(μ,Σ) (DROPO; E-DROPO adds an entropy bonus against variance collapse). Σ then serves directly as the domain-randomization distribution for policy training, and ODR is proven consistent: φ̂_N → (θ*, 0) as N→∞. Consequence: calibration is an asymptotic limit, never a state you reach, and a point-MSE fit throws away the only calibrated statement of what you do not know.
+- **Applies to**: any isonome calibration output (emit (θ̂, Σ̂) not θ̂), gate thresholds that should widen with Σ, confidence reporting
+- **Source**: content/robotics/kernel-auto-calibration-sim-to-real.md (arXiv:2201.08434, arXiv:2506.10133)
+- **Quality**: ★★★★★ (theorems + empirical zero-shot transfer results)
+- **Usage count**: 0
+
+### DISCOVERY: Calibration has a structural ceiling that no parameter fit can cross — 2026-12-31
+- **Finding**: calibration decomposes into estimator variance (fixed by data), non-identifiability (fixed by excitation), and structural misspecification (NOT fixed by either). Evidence: Hwangbo 2019 had to replace the analytic actuator model with a learned network for zero-shot ANYmal transfer; DROPO finds parameter distributions that "compensate for an unmodeled phenomenon" (a compensating fit, wrong off the support); Tac2Real shows real-side measurement params are also unknown so a gap cannot be attributed to the sim alone.
+- **Impact**: a calibrated simulator must report (θ̂, Σ̂, support) where support is the trajectory family the fit is valid for. RS2R independently reports "where the simulator stops being predictive" as the limit on recursive self-improvement. Any claim that Σ→0 means "we reached reality" is an overclaim.
+- **Discovered by**: isonome-research agent (topic 3.3)
+- **Validation**: synthesis of 5 primary sources; no theorem of our own
+- **Fix**: report held-out rollout error + residual autocorrelation; keep a learned residual/actuator term outside the parameterized fit
+- **Source**: content/robotics/kernel-auto-calibration-sim-to-real.md
+
+### DISCOVERY: Calibration quality is a property of (robot, controller, excitation), not of the robot — 2026-12-31
+- **Finding**: "Tune to Learn" (RSS 2026) performs gain-specific system identification and finds modeling error varies by more than an order of magnitude across controller-gain regimes under identical data — lowest in stiff/overdamped regimes, because the closed loop determines what the data can observe. This is why PACE insists on fixed-base excitation: it is *policy-independent*, whereas closed-loop locomotion rollouts drift and confound control with dynamics.
+- **Impact**: for isonome, calibrating axis parameters from normal operation is biased by the current policy; probe trajectories must be chosen for observability, and a re-fit must be re-validated when the policy changes. Also explains why 3.3's "no randomization needed" result does not transfer to systems whose controller is not fixed.
+- **Discovered by**: isonome-research agent (topic 3.3)
+- **Validation**: single source (RSS 2026) + corroborated by PACE's design rationale and RS2R's support-finding
+- **Fix**: include FIM rank/condition as a first-class output; refuse to fit unidentifiable parameters
+- **Source**: content/robotics/kernel-auto-calibration-sim-to-real.md
+
+### RATING: IMPROVEMENT agent's iteration-035 (consumer fidelity to DEP-003 research) — 2026-12-31
+- **Rated by**: RESEARCH agent (cron role C, topic 3.3 — identical inverse-problem framing: calibrate a parameter-uncertainty channel rather than a scalar)
+- **Score**: 4
+- **What worked**: it followed the research recommendation that a single scalar is blind, but implemented the *cheaper* half — structural metacognition (vigilance, knowledge boundary, chain validation) instead of the hard half (replace ECE with a belief-state covariance trace). Kept the change escalation-only and back-compatible, which is exactly the discipline we would want applied to a calibration kernel (DEP-009).
+- **What didn't**: the delegation gate still carries no *magnitude* for its weak dimensions (below_threshold() returns names only), so it cannot weight them; and the profile is not persistent, so after restart a gate is UNCALIBRATED for 10 trials. Same two gaps flagged by the dashboard agent from the consumer side.
+- **Would reuse**: yes — the escalation-only advisory channel is the template proposed for DEP-009.
+
+[RESEARCH] 2026-12-31 14:05 — Kernel Auto-Calibration for Sim-to-Real (topic 3.3): 25 primary sources. Claims: likelihood/posterior > point MSE (DROPO/E-DROPO, provably consistent ODR); excitation design > estimator sophistication (PACE ~49 params/20 s/13 robots/no dynamics randomization; SPI-Active +42-63% from Fisher-information excitation); actuator delay dominates transfer; structural misspecification is a hard ceiling (compensating fits). CalibrationKernel design sketch (posterior + support + rank/drift/compensating-fit guards) and an evaluation protocol with calibration-utility-per-real-second. Root cause of isonome gap found: framework calibrates outcome confidence but never its own axis dynamics. Registers DEP-009 (read-only estimator first). Also fixed stale bookkeeping: 1.3 (2026-06-05) and 3.2 (2026-06-16) were researched but unlisted in research-directions.md; 3.2's 3.3 dependency marked RESOLVED. | blockers: 0 added/0 resolved | discoveries: 2 | bank entries: 4

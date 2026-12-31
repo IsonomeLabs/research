@@ -96,6 +96,7 @@ Physics-accurate simulators that can handle multi-agent scenarios with shared en
 ### 3.3 Kernel Auto-Calibration for Sim-to-Real
 Automated methods to calibrate simulation physics parameters (friction, damping, actuator delays) using real-world rollout data. Reducing the sim-to-real gap without manual tuning.
 - **Publishability**: ★★★ | **Contribution**: ◆◆◆
+- **Status**: ✓ Completed 2026-12-31 → `content/robotics/kernel-auto-calibration-sim-to-real.md`
 
 ### 3.4 Control Plane / Data Plane Separation in Robotics
 Applying telecom/datacenter architecture principles to robot fleets. Control plane handles mission logic; data plane handles sensor/actuator streams.
@@ -214,6 +215,25 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 ---
 
 ## Completed Research
+### 3.3 — 2026-12-31
+- **Findings**: content/robotics/kernel-auto-calibration-sim-to-real.md
+- **Publishability**: ★★★ | **Contribution**: ◆◆◆
+- **Summary**: Reframes kernel auto-calibration as an identifiability + specification problem:
+  likelihood/posterior signals (DROPO/E-DROPO, provably consistent) beat point MSE; excitation
+  design (Fisher information, fixed-base PACE, SPI-Active) buys more than estimator sophistication;
+  actuator delay dominates transfer; structural misspecification survives calibration (the
+  "ceiling"). Design sketch for a CalibrationKernel (posterior + support + guards) and an
+  evaluation protocol incl. calibration-utility-per-real-second. Resolves the 3.3 dependency of
+  `simulation-software-agentic-robotics.md`. Registers DEP-009 for the framework analogue.
+
+### 1.3 — 2026-06-05 (bookkeeping fix — was researched but unlisted)
+- **Findings**: content/qml/1-bit-transformers-qml.md
+- **Publishability**: ★★★ | **Contribution**: ◆◆◆
+
+### 3.2 — 2026-06-16 (bookkeeping fix — was researched but unlisted)
+- **Findings**: content/robotics/simulation-software-agentic-robotics.md
+- **Publishability**: ★★☆ | **Contribution**: ◆◆◆
+
 ### 1.6 — 2026-06-16
 - **Findings**: content/qml/benchmarks-protocols-qml.md
 - **Publishability**: ★★★ | **Contribution**: ◆◆◆
@@ -250,15 +270,15 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 
 ## Priority Order (Highest Impact First)
 
-1. **1.3** 1-Bit Transformers for QML — ★★★ ◆◆◆
+1. ~~**1.3** 1-Bit Transformers for QML~~ — ★★★ ◆◆◆ ✓ (see content/qml/1-bit-transformers-qml.md)
 2. ~~**1.6** Benchmarks & Protocols for QML~~ — ★★★ ◆◆◆ ✓ (see content/qml/benchmarks-protocols-qml.md)
-3. **3.3** Kernel Auto-Calibration for Sim-to-Real — ★★★ ◆◆◆
+3. ~~**3.3** Kernel Auto-Calibration for Sim-to-Real~~ — ★★★ ◆◆◆ ✓ (see content/robotics/kernel-auto-calibration-sim-to-real.md)
 4. ~~**2.8** JEPA for Robotics Reasoning~~ — ★★★ ◆◆◆ ✓ (see content/robotics/non-transformer-architectures-robotics.md)
 5. ~~**2.9** Transformer Alternatives for Robotics~~ — ★★★ ◆◆◆ ✓ (see content/robotics/non-transformer-architectures-robotics.md)
 6. ~~**1.5** Semantic Hashing → Quantum~~ — ★★★ ◆◆◆ ✓ (see content/qml/semantic-hashing-quantum.md)
 7. **1.2** Layer Importance Analysis — ★★★ ◆◆◆
 8. ~~**2.1** RecursiveMAS Framework~~ — ★★☆ ◆◆◆ ✓ (see content/multi-agent/recursive-mas-framework.md)
-9. **3.2** Simulation Software for Agentic Robotics — ★★☆ ◆◆◆
+9. ~~**3.2** Simulation Software for Agentic Robotics~~ — ★★☆ ◆◆◆ ✓ (see content/robotics/simulation-software-agentic-robotics.md)
 10. ~~**2.5** Schema Evolution in Agent Systems~~ — ★★☆ ◆◆◆ ✓ (see content/multi-agent/schema-evolution-distributed-agents.md)
 11. ~~**2.2** Quadcameral / Reflexive Architecture~~ — ★★☆ ◆◆◇ ✓ (see content/multi-agent/quadcameral-reflexive-architecture.md)
 12. ~~**2.7** Graph Representations for Agent Networks~~ — ★★☆ ◆◆◇ ✓ (see content/multi-agent/graph-representations-agent-networks.md)

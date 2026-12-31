@@ -86,3 +86,12 @@ Tracks what's blocked and what it's waiting for.
 - **Urgency**: low
 - **Research status**: complete (content/multi-agent/bicameral-architecture-designs.md — Section 4.2 + Phase 2 integration roadmap)
 - **Resolution**: Pending implementation decision by framework team
+
+### ### DEP-009: Framework Dynamics Self-Calibration (CalibrationKernel) — 2026-12-31
+- **Blocking**: isonome-improvement agent (tension-axis dynamics have no parameter-estimation or parameter-uncertainty channel; `ConfidenceCalibrator` calibrates outcome confidence, never the dynamics parameters themselves)
+- **Waiting for**: Kernel auto-calibration research (topic 3.3)
+- **Since**: 2026-12-31
+- **Urgency**: medium
+- **Research status**: complete (content/robotics/kernel-auto-calibration-sim-to-real.md — §7 CalibrationKernel design sketch, §8 evaluation protocol, §Cross-Domain Impact maps sim-to-real ↔ isonome axes 1:1)
+- **Suggested first scope (keep small)**: read-only estimator only — per-axis scalar fit on held-out next-k-tick tension trajectories, emit (θ̂, Σ̂) where Σ̂ is the posterior width; take a rank check and refuse to fit axes the evidence cannot identify; write NOTHING to the controller (escalation-only, same shape as the iter-035 delegation advisory channel). Open question it must answer: after fitting, is next-k-tick tension prediction error on held-out episodes lower than with nominal params? If no, the axis dynamics are structurally misspecified and that is the finding.
+- **Resolution**: Pending implementation decision by framework team

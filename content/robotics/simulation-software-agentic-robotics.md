@@ -91,7 +91,11 @@ All major simulators are designed around **one robot, one scene**. Agentic robot
 1. **Prototype**: Stand up a minimal multi-agent MuJoCo scene with 2 agents, shared object, and a simple consensus task (cooperative lift).
 2. **Benchmark**: Compare MuJoCo (CPU), Brax (JAX/GPU), and Genesis for throughput on identical control tasks. Report sim-steps/second/agent.
 3. **Integration**: Connect an EquilibriumEngine instance as a virtual sensor in MuJoCo, proving the cross-layer bridge.
-4. **Direction 3.3 dependency**: If kernel auto-calibration research advances, revisit this doc to plug in calibration pipeline.
+4. **Direction 3.3 dependency — RESOLVED 2026-12-31**: kernel auto-calibration research is in
+   `content/robotics/kernel-auto-calibration-sim-to-real.md` (sampling-based CMA-ES vs
+   differentiable Sys-ID, excitation design, posterior-based offline ADR, the structural
+   ceiling). Plug-in point for the 4.1/4.2 build: a `CalibrationKernel` (posterior + support +
+   rank/drift guards) as described in §7 of that doc; §8 gives the reporting protocol.
 
 ---
 
