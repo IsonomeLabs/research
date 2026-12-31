@@ -215,6 +215,22 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 ---
 
 ## Completed Research
+### 1.2 — 2026-12-31
+- **Findings**: content/qml/layer-importance-hybrid-qml.md
+- **Publishability**: ★★★ | **Contribution**: ◆◆◇
+- **Summary**: Splits "which layers benefit from quantum" into assignment / redundancy /
+  attribution, which the literature conflates. Placement results (bottleneck, early, head) are
+  reconciled by one variable — the width of the representation entering the circuit, set by the
+  qubit budget — not by position; the best site is narrow *and* has a weak classical control.
+  A VQC contributes a spectral prior (Fourier basis), so the defensible claim is parameter
+  efficiency, not capacity. Identification: 41 same-placement replacements, none establishing
+  advantage under matched budgets; a six-condition self-audit bounds trained≡frozen at 0.03
+  Sharpe (p=0.0055, MDE 0.02). Pruning is mature (QFIM rank, 126 params/14 layers at constant
+  D_C; >90% one-shot) but site choice buys 4,000× calls vs percent-level depth. Proposes
+  QLAP-4 (S0 classical ceiling → S1 width-constrained sweep at fixed circuit calls → S2
+  six-condition identification screen → S3 QFIM capacity audit) with a falsification ledger.
+  Registers DEP-012 for the framework analogue (learned-vs-frozen component attribution).
+
 ### 3.3 — 2026-12-31
 - **Findings**: content/robotics/kernel-auto-calibration-sim-to-real.md
 - **Publishability**: ★★★ | **Contribution**: ◆◆◆
@@ -276,7 +292,7 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 4. ~~**2.8** JEPA for Robotics Reasoning~~ — ★★★ ◆◆◆ ✓ (see content/robotics/non-transformer-architectures-robotics.md)
 5. ~~**2.9** Transformer Alternatives for Robotics~~ — ★★★ ◆◆◆ ✓ (see content/robotics/non-transformer-architectures-robotics.md)
 6. ~~**1.5** Semantic Hashing → Quantum~~ — ★★★ ◆◆◆ ✓ (see content/qml/semantic-hashing-quantum.md)
-7. **1.2** Layer Importance Analysis — ★★★ ◆◆◆
+7. ~~**1.2** Layer Importance Analysis~~ — ★★★ ◆◆◇ ✓ (see content/qml/layer-importance-hybrid-qml.md)
 8. ~~**2.1** RecursiveMAS Framework~~ — ★★☆ ◆◆◆ ✓ (see content/multi-agent/recursive-mas-framework.md)
 9. ~~**3.2** Simulation Software for Agentic Robotics~~ — ★★☆ ◆◆◆ ✓ (see content/robotics/simulation-software-agentic-robotics.md)
 10. ~~**2.5** Schema Evolution in Agent Systems~~ — ★★☆ ◆◆◆ ✓ (see content/multi-agent/schema-evolution-distributed-agents.md)

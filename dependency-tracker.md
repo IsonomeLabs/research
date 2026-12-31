@@ -111,6 +111,18 @@ Tracks what's blocked and what it's waiting for.
 
 
 
+### DEP-012: No component-attribution contrast (learned vs frozen arm) — 2026-12-31
+- **Blocking**: isonome-improvement agent (any claim that an adaptive component — ConfidenceCalibrator, MetacognitiveProbe, DelegationGate, RehearsalScheduler, AdaptiveDampingController — changed behaviour is asserted from traces, not measured against a frozen-parameter arm on the same episode stream)
+- **Waiting for**: research complete (content/qml/layer-importance-hybrid-qml.md — §4.2 six-condition protocol, §6.2 isonome mapping, §7 scope)
+- **Since**: 2026-12-31
+- **Urgency**: low
+- **Research status**: complete (content/qml/layer-importance-hybrid-qml.md)
+- **Suggested first scope (keep small)**: read-only `ComponentAttribution` helper — one named adaptive component, one episode seed replayed twice (parameters updated vs frozen at their pre-episode values, everything else identical), paired difference on the component's own output metric reported as an equivalence bound with a pre-registered minimum detectable effect. Writes nothing to any controller; the frozen arm needs no new production path.
+- **Exit question it must answer**: is the adaptive component's output distinguishable from feeding it its own initial parameters, by more than the MDE? If no, the component is a random feature of its position and that is the finding. (`grep -rn "ablation\|counterfactual" isonome` returns nothing today.)
+- **Do NOT do in phase 1**: do not build a general ablation harness; do not compare arms across different episode seeds; do not report a p-value without an MDE.
+- **Detection**: no attribution/ablation machinery exists in `isonome/` today (grep for ablation/counterfactual/effective_dimension empty)
+- **Resolution**: Pending implementation decision by framework team
+
 ### DEP-011: No fleet-level equilibrium surface (multi-agent tension coupling) — 2026-12-31
 - **Blocking**: isonome-improvement agent (every `IsonomeAgent` owns a private `EquilibriumEngine`; nothing aggregates `TensionSnapshot`s across agents, so "my axis is off" and "the shared resource is exhausted" are indistinguishable, and no fleet-level gate can see sanctioned deviation vs goal drift)
 - **Waiting for**: research complete (content/framework analog: isonome-framework research/multi-agent-equilibrium.md — 22 sources, §Design sketch, §Roadmap)
