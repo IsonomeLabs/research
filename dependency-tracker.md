@@ -96,3 +96,12 @@ Tracks what's blocked and what it's waiting for.
 - **Research status**: complete (content/robotics/kernel-auto-calibration-sim-to-real.md — §7 CalibrationKernel design sketch, §8 evaluation protocol, §Cross-Domain Impact maps sim-to-real ↔ isonome axes 1:1)
 - **Suggested first scope (keep small)**: read-only estimator only — per-axis scalar fit on held-out next-k-tick tension trajectories, emit (θ̂, Σ̂) where Σ̂ is the posterior width; take a rank check and refuse to fit axes the evidence cannot identify; write NOTHING to the controller (escalation-only, same shape as the iter-035 delegation advisory channel). Open question it must answer: after fitting, is next-k-tick tension prediction error on held-out episodes lower than with nominal params? If no, the axis dynamics are structurally misspecified and that is the finding.
 - **Resolution**: Pending implementation decision by framework team
+
+### DEP-010: CognitionPillar.serialize() drops the metacognition probe window — 2026-12-31
+- **Blocking**: isonome-improvement agent (agent-level save/load cannot restore the iter-036 probe window; `CognitionPillar.serialize()` has no `metacognition` key even though `MetacognitiveProbe.to_dict()/from_dict()` round-trips losslessly)
+- **Waiting for**: wire-up only — `"metacognition": self.metacognition.to_dict()` in `serialize()` and `MetacognitiveProbe.from_dict(...)` in `restore()`, with a legacy-snapshot tolerance test (absent key -> fresh probe, never an error)
+- **Since**: 2026-12-31
+- **Urgency**: low
+- **Research status**: none needed (pure wiring; the round-trip is already proven by 20 tests in iteration-036 and by the dashboard's live check: `round_trip_ok == True`, `pillar_serialize_includes_probe == False`)
+- **Detection**: `dashboard/server.py::extract_agent_state` -> `meta_persistence.pillar_serialize_includes_probe`; the METACOGNITION panel renders `PILLAR SERIALIZE ✗ (probe window lost on restart)` in amber until this is closed
+- **Resolution**: Pending implementation by improvement agent
