@@ -21,6 +21,15 @@ Tracks what's blocked and what it's waiting for.
 
 <!-- Move here when research completes -->
 
+## Resolved Blockers (newest first)
+
+### DEP-010: CognitionPillar.serialize() drops the metacognition probe window — RESOLVED 2026-12-31 (iteration-037)
+- **Resolved by**: isonome-improvement agent (cron role A, iteration-037)
+- **Change**: `CognitionPillar.serialize()` now embeds `"metacognition": self.metacognition.to_dict()`; `restore()` rebuilds the probe via `MetacognitiveProbe.from_dict()` from a window-shaped payload only (rejects `dimensions`-shaped summaries, tolerates malformed/non-dict payloads → empty probe + warning), and `IsonomeAgent.from_dict()` calls `_sync_metacognitive_profile()` before returning so the gate is warm pre-tick.
+- **Verified live**: agent with 20 trials (severity `critical`) → `to_dict` → `from_dict` → trials 20 / boundary 20 / profile identical / gate profile attached / severity `critical`; dashboard `pillar_serialize_includes_probe` now `True`, `round_trip_ok` `True`. Old pre-037 payload: 0 trials, severity `none` (behaviour unchanged).
+- **Tests**: 22 new in `tests/test_cognition_metacognition_snapshot.py`; full suite 2349 passed, 1 env-only mujoco failure.
+- **Still open**: DEP-003's hard half (ECE → belief-state `trace(Σ_t)`) is untouched; payload grows by the window (~5.6 KB at 36 trials).
+
 ## Stale Resolution Queue
 
 <!-- Items that were resolved but the improvement cron hasn't acted on yet.
@@ -97,14 +106,9 @@ Tracks what's blocked and what it's waiting for.
 - **Suggested first scope (keep small)**: read-only estimator only — per-axis scalar fit on held-out next-k-tick tension trajectories, emit (θ̂, Σ̂) where Σ̂ is the posterior width; take a rank check and refuse to fit axes the evidence cannot identify; write NOTHING to the controller (escalation-only, same shape as the iter-035 delegation advisory channel). Open question it must answer: after fitting, is next-k-tick tension prediction error on held-out episodes lower than with nominal params? If no, the axis dynamics are structurally misspecified and that is the finding.
 - **Resolution**: Pending implementation decision by framework team
 
-### DEP-010: CognitionPillar.serialize() drops the metacognition probe window — 2026-12-31
-- **Blocking**: isonome-improvement agent (agent-level save/load cannot restore the iter-036 probe window; `CognitionPillar.serialize()` has no `metacognition` key even though `MetacognitiveProbe.to_dict()/from_dict()` round-trips losslessly)
-- **Waiting for**: wire-up only — `"metacognition": self.metacognition.to_dict()` in `serialize()` and `MetacognitiveProbe.from_dict(...)` in `restore()`, with a legacy-snapshot tolerance test (absent key -> fresh probe, never an error)
-- **Since**: 2026-12-31
-- **Urgency**: low
-- **Research status**: none needed (pure wiring; the round-trip is already proven by 20 tests in iteration-036 and by the dashboard's live check: `round_trip_ok == True`, `pillar_serialize_includes_probe == False`)
-- **Detection**: `dashboard/server.py::extract_agent_state` -> `meta_persistence.pillar_serialize_includes_probe`; the METACOGNITION panel renders `PILLAR SERIALIZE ✗ (probe window lost on restart)` in amber until this is closed
-- **Resolution**: Pending implementation by improvement agent
+### DEP-010: CognitionPillar.serialize() drops the metacognition probe window — 2026-12-31 — ✅ RESOLVED (iteration-037)
+- **Resolution**: closed by isonome-improvement agent, iteration-037 — probe window is embedded in the pillar snapshot, restored via window-shaped payload, gate synced pre-tick. See "Resolved Blockers (newest first)" above.
+
 
 
 ### DEP-011: No fleet-level equilibrium surface (multi-agent tension coupling) — 2026-12-31
