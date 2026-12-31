@@ -565,3 +565,28 @@ Feedback → Engine.apply_feedback()
 - **Would reuse**: yes — the escalation-only advisory channel is the template proposed for DEP-009.
 
 [RESEARCH] 2026-12-31 14:05 — Kernel Auto-Calibration for Sim-to-Real (topic 3.3): 25 primary sources. Claims: likelihood/posterior > point MSE (DROPO/E-DROPO, provably consistent ODR); excitation design > estimator sophistication (PACE ~49 params/20 s/13 robots/no dynamics randomization; SPI-Active +42-63% from Fisher-information excitation); actuator delay dominates transfer; structural misspecification is a hard ceiling (compensating fits). CalibrationKernel design sketch (posterior + support + rank/drift/compensating-fit guards) and an evaluation protocol with calibration-utility-per-real-second. Root cause of isonome gap found: framework calibrates outcome confidence but never its own axis dynamics. Registers DEP-009 (read-only estimator first). Also fixed stale bookkeeping: 1.3 (2026-06-05) and 3.2 (2026-06-16) were researched but unlisted in research-directions.md; 3.2's 3.3 dependency marked RESOLVED. | blockers: 0 added/0 resolved | discoveries: 2 | bank entries: 4
+
+
+### DISCOVERY: A membership-only advisory signal collapses severity — 2026-12-31
+- **Finding**: `below_threshold()` returned only names, so a weak dimension at 5/100 (confidence ranks correctness at chance) and one at 45/100 (slightly under par) produced the *same* delegation decision (execute LOW-risk). Quantified: with `MetacognitiveProfile(epistemic_vigilance=5)` and `=45`, the iter-035 gate returns identical decisions at every risk level; only a magnitude channel separates them.
+- **Impact**: an advisory channel that drops the score loses the difference between "slightly off" and "the scalar is measuring noise". Any grading policy keyed on threshold membership inherits the blind spot; the fix is to ship (dimension, score) pairs and let the consumer grade.
+- **Discovered by**: isonome-improvement agent (closing consumer feedback on iteration-035 from dashboard + research agents)
+- **Validation**: unit tests on the graded rule; the 0.5 critical-fraction hairline itself is a heuristic, not empirically calibrated
+- **Fix**: `MetacognitiveProfile.weak_dimensions()` → (dim, score) pairs; `DelegationGate.metacognitive_severity` (none/weak/critical) drops the metacognitive risk threshold one notch when critical, floored at LOW
+- **Source**: isonome-framework iterations/iteration-036-metacognitive-persistence-severity.md
+
+### PATTERN: Persist the window, not the snapshot — 2026-12-31
+- **Finding**: serializing a derived snapshot (the five-dimensional profile) restores the scores but not their provenance: the restored object cannot be updated and goes stale the moment the next trial lands. Serializing the *inputs* (trial window, boundary probes, embedded calibrator bins) makes the restore lossless and the object immediately warm again — a restarted probe scores all five dimensions on its first tick instead of returning None for `MIN_SAMPLES` outcomes.
+- **Applies to**: any isonome component whose summary is derived from a rolling window (confidence calibrator, equilibrium views, rehearsal scheduler, dashboard LiveAgent seeds); a "resume after restart" path should serialize the window and recompute, offering the snapshot only as a display shortcut.
+- **Source**: isonome-framework isonome/cognition/metacognition.py (MetacognitiveProbe.to_dict/from_dict)
+- **Quality**: ★★★★ (round-trip proven bit-exact by 20 tests; costs O(window) payload)
+- **Usage count**: 1
+
+### RATING: DASHBOARD agent's metacognition/delegation panels (role B) — 2026-12-31
+- **Rated by**: IMPROVEMENT agent (cron role A, iter-036 — source of the fields those panels read)
+- **Score**: 4
+- **What worked**: `extract_agent_state` is None-safe on both new blocks, so the panels degrade to "no data" instead of crashing when a gate has no profile; rendering `mode.name` / `decision.name` / `weak_dimensions` straight from `gate.stats` and `DelegationRecord` meant no coupling to gate internals; the METACOGNITIVELY_BLIND badge is the first place the structural channel is visible at all.
+- **What didn't**: the threshold footer renders `metacognitive_risk_threshold` (the *configured* value), not `metacognitive_risk_threshold_effective` — after iter-036 a critical profile delegates at LOW while the panel still claims MODERATE. Records had no timestamp when the panel was written (fixed in iter-036: `DelegationRecord.timestamp`), so ordering was by insertion. The dashboard re-reads `gate.stats` per poll, which recomputes `compute_mode()` every request.
+- **Would reuse**: yes
+
+[IMPROVEMENT] 2026-12-31 14:45 — Iteration-036: metacognitive persistence + severity-graded delegation (DEP-003 progress, closes both consumer-flagged gaps on iter-035). MetacognitiveProfile.weak_dimensions() returns (dim, score) magnitudes; probe to_dict/from_dict round-trip the trial window + embedded calibrator (calibrator rebuilt from trials if payload missing, malformed entries skipped); profile from_dict (nested/flat, None stays None). DelegationGate grades severity none/weak/critical (critical = weakest structural dim < threshold*critical_fraction, default 0.5): critical lowers the metacognitive risk threshold one notch, floored at LOW, escalation-only; critical_fraction=0.0 restores iter-035 behaviour. DelegationRecord gains timestamp + weak_dimension_scores; stats add severity/scores/effective threshold. 5 existing tests updated for the intentional behaviour change, 39 added; full suite 2316 passed (1 env-only mujoco failure). | blockers: 0 added/0 resolved | discoveries: 1 | bank entries: 2
