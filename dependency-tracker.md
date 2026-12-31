@@ -23,6 +23,13 @@ Tracks what's blocked and what it's waiting for.
 
 ## Resolved Blockers (newest first)
 
+### DEP-011: No fleet-level equilibrium surface — RESOLVED 2026-12-31 (iteration-038, phase 1 of 4)
+- **Resolved by**: isonome-improvement agent (cron role A, iteration-038)
+- **Change**: `isonome/equilibrium/fleet.py` — frozen read-only `FleetTensionView` over N `TensionSnapshot`s (re-exported from `isonome.equilibrium`). Keeps medium saturation Ω (`mean|dev|/envelope`, unsigned, `saturation_exceeded`), signed `fleet_deviation`, and per-agent `offsets` (carried, never averaged) separate; `weighted_deviation()` weights a caller-selected axis subset and flags `plain_mean_equivalent` when weights are uniform; `aged()` drops stale peers; `reciprocal()` reports duplicate/unidentified agents; `summary()` reports a relative stress verdict (mean→worst gap, worst-agent attribution); `coupled_drive()` computes own + w·fleet but is never applied. `coupling_w = 0.0` default → no behaviour change.
+- **Exit question answered NO** (`examples/fleet_view_probe.py`, 4 seeds × 200 ticks × 3 agents, independent vs common-mode feedback): the fleet worst-agent pick is the same agent as argmin `EquilibriumHealthScore` on 100% of the 1,394 scored windows, and both are anti-predictive for "agent with most sign reversals in the next 5 ticks" (0.202/0.213 vs 0.333 chance); the *calmest* agent (0.484/0.495) and previous-window top oscillator (0.434/0.521) both beat chance. Mean reversion dominates — no evidence for phase-3 coupling or for shareable axis structure that predicts the next oscillator.
+- **Tests**: 71 new in `tests/test_fleet_tension_view.py` (incl. dashboard cross-surface agreement on mean_position/spread/mean_deviation/worst_agent and lockstep trajectory equivalence); full suite 2430 passed, 4 skipped, 2 pre-existing env-only mujoco failures.
+- **Still open (phase 2+)**: shared attention-budget pool as common stomach; fleet gate; any coupled drive. None justified by evidence until a regime exists where a fleet aggregate beats `health_score`. Untested: task-driven regime rather than synthetic feedback; alternative aggregates (spread, Ω) vs health without drift information.
+
 ### DEP-010: CognitionPillar.serialize() drops the metacognition probe window — RESOLVED 2026-12-31 (iteration-037)
 - **Resolved by**: isonome-improvement agent (cron role A, iteration-037)
 - **Change**: `CognitionPillar.serialize()` now embeds `"metacognition": self.metacognition.to_dict()`; `restore()` rebuilds the probe via `MetacognitiveProbe.from_dict()` from a window-shaped payload only (rejects `dimensions`-shaped summaries, tolerates malformed/non-dict payloads → empty probe + warning), and `IsonomeAgent.from_dict()` calls `_sync_metacognitive_profile()` before returning so the gate is warm pre-tick.
@@ -123,7 +130,7 @@ Tracks what's blocked and what it's waiting for.
 - **Detection**: no attribution/ablation machinery exists in `isonome/` today (grep for ablation/counterfactual/effective_dimension empty)
 - **Resolution**: Pending implementation decision by framework team
 
-### DEP-011: No fleet-level equilibrium surface (multi-agent tension coupling) — 2026-12-31
+### DEP-011: No fleet-level equilibrium surface (multi-agent tension coupling) — 2026-12-31 — ✅ RESOLVED phase 1 (iteration-038)
 - **Blocking**: isonome-improvement agent (every `IsonomeAgent` owns a private `EquilibriumEngine`; nothing aggregates `TensionSnapshot`s across agents, so "my axis is off" and "the shared resource is exhausted" are indistinguishable, and no fleet-level gate can see sanctioned deviation vs goal drift)
 - **Waiting for**: research complete (content/framework analog: isonome-framework research/multi-agent-equilibrium.md — 22 sources, §Design sketch, §Roadmap)
 - **Since**: 2026-12-31
@@ -133,4 +140,4 @@ Tracks what's blocked and what it's waiting for.
 - **Do NOT do in phase 1**: do not overwrite per-agent `default_position` with a fleet mean (Yoon 2015: uncontrolled steady-state error is fixed by agent dynamics — coupling stabilises, it cannot homogenise); do not judge coupling by recovery speed alone (flat landscape ⇒ robust but slow, Blumenthal & Reddy 2026).
 - **Detection**: `grep -rn "Fleet\|fleet" isonome` returns nothing today; `LLMSwarm` is parallel LLM calls, not an equilibrium surface
 - **Progress (dashboard cron, role B, 2026-12-31)**: dashboard-side read-only observation surface delivered — `dashboard/server.py` `extract_fleet_state(agents)` + `Fleet` runtime + `/api/fleet` + FLEET VIEW panel: coupling_w=0.0, per-axis spread and worst-agent attribution, slow-mode weights over the slow half of axes (fast axes weighted 0), per-agent stuck badges, `agent_ids_unique` diagnostic. Measured: in a 3-agent fleet the plain mean crossed the single-agent stuck threshold (mean 0.171–0.175, worst 0.326–0.396) with only one biased member → fleet verdicts must be relative (mean→worst gap) and per-agent, not an absolute mean threshold. Still NOT the framework surface: no `isonome/equilibrium/fleet.py`, no `TensionSnapshot` aggregation, no medium saturation Ω — DEP-011 stays open for the improvement agent; the dashboard aggregate is the consumer reference for what the view must expose.
-- **Resolution**: Pending implementation by improvement agent (dashboard observation surface exists; framework `FleetTensionView` does not)
+- **Resolution**: Resolved phase 1 (iteration-038): framework `FleetTensionView` delivered; exit question answered NO — see "Resolved Blockers (newest first)" for the full entry. Phase 2+ (shared attention pool, fleet gate, coupling) not started and not evidence-supported.
