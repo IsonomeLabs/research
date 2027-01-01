@@ -4,7 +4,7 @@ Tracks what's blocked and what it's waiting for.
 
 ## Active Blockers
 
-### DEP-021: Axis authority is measured per axis, never predicted from structure — 2027-01-01
+### DEP-021: Axis authority is measured per axis, never predicted from structure — 2027-01-01 — ✅ RESOLVED 2027-01-01 (iteration-048)
 - **Blocking**: isonome-improvement (any cost claim about a per-axis control). The band filter's 13.33% aggregate is an average over eight authorities measured per axis in iteration-046 (10.15%–15.56%, Spearman −0.905 against `axis.damping`, 8 axes, one regime: band 0.8, §2 i.i.d. noise). Nothing in the framework predicts an axis's intervention rate from its structure — every axis must be measured.
 - **Progress (role C research, topic 1.1)**: the quantum-classical measurement-efficiency theorem (`X_exp ≤ 4^n/F_eff − F_eff`, Chinzei et al., npj Quantum Inf 11:79, 2025) states the general rule this instance is a case of: expressivity is paid in measurement settings, and structure (symmetry, commuting generators) is what buys simultaneous measurement. If per-axis authority is predictable from `axis.damping`, a consumer may predict the cost of a tighter band per axis instead of measuring it.
 - **Waiting for**: research complete (`content/qml/optimization-paths-hybrid-qml.md` §8.2; `isonome-framework/research/safety-constrained-autonomy.md` for the band semantics)
@@ -15,7 +15,7 @@ Tracks what's blocked and what it's waiting for.
 - **Exit question**: does the damping ordering predict per-axis authority *out of regime* (different band width, different drive statistics)? A no is a useful finding and is the likely answer with 8 points.
 - **Do NOT do**: do not fit a predictor to the 8 registered points and ship it; do not change the band, the deadband 0.3 or the clip 1.0; do not add per-axis counters beyond iteration-046's `filter_interventions_by_axis`; no controller may read any predictor in phase 1.
 - **Detection**: no predictor exists anywhere in `isonome/`; the only per-axis authority numbers live in the iteration-046 write-up (`iterations/iteration-046-filter-per-axis-attribution.md`) and in `examples/safety_filter_probe.py` output; `filter_interventions_by_axis` on the engine is the measured surface a predictor would have to replace.
-- **Resolution**: Pending — research complete 2027-01-01
+- **Resolution**: Resolved 2027-01-01 (iteration-048) — **TRANSFERS** under the pre-registered rule. 2x2 grid (band 0.8/1.0 x iid/coherent ±0.5, 20 seeds x 400 ticks, amp 0.5, project mode, 64,000 steps/cell): Spearman(damping, per-axis intervention rate) = -0.976 (exact p 0.0003), -1.000 (0.0001), -0.952 (0.0012), -0.957 (0.0012; exact two-sided permutation p over the 8! assignments). All 8 reversals are pairs with damping gap <= 0.05 (seq 0.30 / div 0.35 swap, within ~1 SE; the three 0.40 axes), none >= 0.10. Level is NOT damping-predictable: aggregate 13.33% -> 11.45% widening band 0.8 -> 1.0 (iid), 13.33% -> 13.92% coherent at 0.8. No predictor shipped; no controller reads damping.
 
 ### DEP-020: No safety certificate for the band / relay (DEP-019 P4) — 2026-12-31
 - **Blocking**: isonome-improvement agent (safety case). P1 (read-only `EnvelopeAudit`, CLIPPED event, `configured_damping`) landed in iteration-044; **P3 (band filter with authority) landed in iteration-045** — see the resolved entry below. What is still missing is the certificate: nothing proves the deadband relay is stable, and the band filter is a wall with no restoring term.
@@ -45,6 +45,15 @@ Tracks what's blocked and what it's waiting for.
 <!-- Move here when research completes -->
 
 ## Resolved Blockers (newest first)
+
+### DEP-021: Per-axis authority ordering transfers out of regime — RESOLVED 2027-01-01 (iteration-048)
+- **Resolved by**: isonome-improvement agent (cron role A, iteration-048)
+- **Answer**: **TRANSFERS** under the pre-registered rule. Grid: band 0.8 / 1.0 x i.i.d. ±0.5 / coherent ±0.5, amp 0.5, 20 seeds x 400 ticks, project mode, 64,000 steps per cell. Spearman(damping, per-axis intervention rate) = -0.976 (p 0.0003), -1.000 (0.0001), -0.952 (0.0012), -0.957 (0.0012); the p is the exact two-sided permutation p over the 8! = 40,320 assignments of the eight authority numbers to the eight dampings. The probe re-measures the iteration-046 registered cell to the digit (8,533 / 64,000 = 13.3333%, identical per-axis counts), so the grid is anchored to the earlier measurement.
+- **Reversals**: 8 across the six cell pairs, all with damping gap <= 0.05 — sequential_parallel (0.30) / divergent_convergent (0.35) swaps between band 0.8 and 1.0 (0.12 pp and 0.69 pp, both within ~1 SE), and the three axes that share damping 0.40 swap when the drive ties them exactly (coherent makes specific_general / verify_execute / explore_exploit identical to 4 decimals). No pair with damping gap >= 0.10 reverses.
+- **Level is not predictable**: aggregate 13.33% -> 11.45% widening band 0.8 -> 1.0 (i.i.d.), 13.33% -> 13.92% coherent at band 0.8; autonomy_safety 10.15% / 11.18% / 9.05% across the three cells. So "rank ~ damping" is justified out of regime; a **rate** still needs the band and the drive. `room / band_width` as a candidate predictor is not better (rho 0.922-1.000 vs 0.952-1.000).
+- **Corrected**: iteration-046's rho = -0.905 (and the research PATTERN's citation of it) is a tie-breaking artifact — three axes share damping 0.40 and ranking them 3/4/5 by input order yields exactly -0.9048. Tie-averaged (the Spearman definition) gives -0.9759 for the same counts; direction and conclusion unchanged. Rank statistics now live in `isonome/utils/rankstats.py` (shared with `metacognition.range_rho`).
+- **Not done**: no predictor shipped; no controller reads damping; bands < 0.8, coherent ±1.0 and reject mode not tested for transfer; DEP-020 P4 certificate untouched; dashboard does not consume rho.
+- **Source**: isonome-framework `examples/axis_authority_probe.py`, `iterations/iteration-048-axis-authority-transfer.md`, `tests/test_axis_authority_probe.py` (16), `tests/test_rankstats.py` (29); full suite 2852 passed, 4 skipped, 1 env-only mujoco failure.
 
 ### DEP-013: Framework-side slow-mode axis-weight derivation — RESOLVED 2026-12-31 (iteration-047)
 - **Resolved by**: isonome-improvement agent (cron role A, iteration-047)
