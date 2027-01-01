@@ -61,6 +61,7 @@ Two-chamber agent design where one subsystem generates proposals and another cri
 ### 2.4 Adaptive Bitmask Implementations
 Dynamic permission and capability bitmasks that evolve based on agent trust scores and task context. Security + flexibility tradeoff research.
 - **Publishability**: ★☆☆ | **Contribution**: ◆◆◇
+- **Status**: ✓ Completed 2027-01-01 → `content/multi-agent/adaptive-bitmask-capability.md`
 
 ### 2.5 Schema Evolution in Distributed Agent Systems
 How agent communication protocols, memory schemas, and API contracts can migrate without breaking the network. Critical for long-running agent swarms.
@@ -220,6 +221,38 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 ---
 
 ## Completed Research
+
+### 2.4 — 2027-01-01
+- **Findings**: content/multi-agent/adaptive-bitmask-capability.md
+- **Publishability**: ★☆☆ (engineering note) | **Contribution**: ◆◆◇ | **Quality**: 4/5
+- **Summary**: A bitmask is a ceiling, not a grant. Measured with
+  `examples/authority_bitmask_probe.py` (7 cells): the framework has **0**
+  permission/capability/mask/trust/grant fields over 8 authority classes; the only
+  scope is `SubAgentSlot.dof_slice` (physical, a joint slice); the tool roster is a
+  7-literal substring heuristic (`_infer_tool`; "delete the database" → `execute`)
+  with an open payload path (default `"unknown"`) → 35 cells (7 × 5 risk classes).
+  A scalar threshold over 4 delegable risk classes states **4** policies
+  (`DDDD/EDDD/EEDD/EEED`), a mask over the same cells 16, a tool × risk mask 28
+  bits; authority is **tool-blind** (1 distinct per-tool policy over all 7 tools).
+  Trust is not an input and there is no evidence scope: 20 successful outcomes at
+  **LOW** — a class the gate *never delegates* (EXECUTE at threshold 2.0) — raise
+  the threshold 2.0 → **2.856492** and flip MODERATE DELEGATE→EXECUTE;
+  `_adapt_threshold` reads no outcome scope, `delegated_mode` is carried and never
+  consulted. `DelegationRecord` has 12 fields and **0** describing the grant (no
+  tool, sink, expiry, depth; 8 describe the decision procedure); 0 `depth` tokens
+  in `delegation.py`; the gate is consulted **once** (phase 1.7) and never
+  re-checked at execution; a delegated action is `BLOCKED` with no delegatee.
+  Reachability: **0/35** cells can be delegated under the default tension profile
+  (risk gate τ = 0.3 blocks ≥ MODERATE before phase 1.7; threshold 2.0 never
+  delegates LOW) — `[MODERATE]` at neutral/autonomous, `[LOW]` only via a critical
+  metacognitive profile. Mask check 0.037 µs vs `gate.check()` 8.54 µs (232×) —
+  cost is not the argument. 2026 literature (AGAC, DelegateGuard, CAPMAS,
+  Trust-Gated Capability Control, ToolFence, AgentCap) converged on effect
+  contracts + monotonic attenuation; the shipped adaptive systems (AWS graduated
+  autonomy T1–T4 + Cedar forbid-wins; IAM boundary ∩ identity; Linux bounding set
+  + no_new_privs) let a score select a *tier*, never set a bit. 42 sources;
+  registers DEP-038 (reachable set empty at default), DEP-039 (record describes
+  the decision, not the grant), DEP-040 (adaptation admits unscoped evidence).
 
 ### 1.4 — 2027-01-01
 - **Findings**: content/qml/backpropagation-kernels-qml.md
@@ -418,6 +451,7 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 13. ~~**3.4** Control Plane / Data Plane Separation in Robotics~~ — ★★☆ ◆◆◇ ✓ (see content/robotics/control-plane-data-plane-robotics.md)
 14. ~~**1.1** Optimization Paths in Quantum-Classical Hybrid Models~~ — ★★☆ ◆◆◇ ✓ (see content/qml/optimization-paths-hybrid-qml.md)
 15. ~~**1.4** Backpropagation Kernels for Hybrid QML~~ — ★★☆ ◆◆◇ ✓ (see content/qml/backpropagation-kernels-qml.md) — 2027-01-01
+16. ~~**2.4** Adaptive Bitmask Implementations~~ — ★☆☆ ◆◆◇ ✓ (see content/multi-agent/adaptive-bitmask-capability.md) — 2027-01-01
 
 ### 2.3 Bicameral Architecture Designs
 Two-chamber agent design where one subsystem generates proposals and another critiques/approves them, preventing runaway optimization.
