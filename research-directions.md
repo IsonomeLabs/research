@@ -92,6 +92,7 @@ Objective: Build simulation software and SDKs that make agentic robotics accessi
 ### 3.1 Open-Source Agentic SDK
 Designing the SDK architecture for Isonome's robotic network. Emphasis on npx-style deployment and minimal viable integration.
 - **Publishability**: ★☆☆ | **Contribution**: ◆◆◆
+- **Status**: ✓ Completed 2027-01-01 → `content/robotics/open-source-agentic-sdk.md`
 
 ### 3.2 Simulation Software for Agentic Robotics
 Physics-accurate simulators that can handle multi-agent scenarios with shared environments. Compete with Isaac Sim / MuJoCo on ease-of-use.
@@ -221,6 +222,53 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 ---
 
 ## Completed Research
+
+### 3.1 — 2027-01-01
+- **Findings**: content/robotics/open-source-agentic-sdk.md
+- **Publishability**: ★☆☆ (engineering note) | **Contribution**: ◆◆◆ | **Quality**: 4/5
+- **Summary**: An SDK is six surfaces, each testable, and isonome passes none of
+  them. Measured with `examples/sdk_surface_probe.py` (8 cells, ~7 s, 36 tests).
+  **Namespace**: `import isonome` exports one public name
+  (`SERIALIZATION_SCHEMA_VERSION`), no `__all__`, 0 classes over 106 files / 232
+  public classes / 12 subpackages; **two** agent entry points
+  (`core.agent.Agent`, the README's; `agent.IsonomeAgent`, the pillar
+  framework) neither exported and the README names neither `IsonomeAgent` nor
+  "pillar". **Install closure**: declared deps are pydantic/typer/rich; **3 of
+  13** public modules import under them, **10 raise ModuleNotFoundError** —
+  `numpy` is imported at `isonome/types/__init__.py:28` (blocks 6 modules;
+  declaring numpy alone leaves **6** needing `torch`, incl. `core.agent`,
+  `core.app`, `safety`); the built wheel (`isonome-0.2.0-py3-none-any.whl`,
+  110 files) lists no numpy and torch only under the `vla` extra, ships 0
+  examples / 0 tests / 0 dashboard, and `pypi.org/pypi/isonome/json` is **404**.
+  **Quickstart**: README has 1 python / 6 bash blocks, 4 `pip install` commands;
+  both imports resolve then `Agent(config)` raises `FileNotFoundError` (URDF);
+  the two `examples/*.py` exist in the checkout, run (hello_sim 10 ticks) and
+  are absent from the wheel. **Scaffold**: `isonome init` writes 11 files in 3
+  dirs, no `urdf/` (config points at `urdf/robot.urdf`), the scaffolded
+  `tests/test_agent.py` **fails** (exit 1) because `Agent(AppConfig())` on
+  `SomaConfig.urdf_path=""` → `Path("") == "."` → `IsADirectoryError`, and 4
+  `layers/*.py` templates are never imported. **Extension**: 0 entry-point
+  groups, 0 `entry_points(` calls, 13 layer base exports, `AppConfig.layers_dir`
+  (`core/config.py:96`) read by no other module. **Interop**: 0 protocol tokens
+  (`jsonrpc/mcp/a2a/agent-card/well-known/server/discover`) in `isonome/`;
+  `isonome.toml` is one key; the deploy manifest has 6 fields and no schema
+  version, no manifest key is read; the only HTTP server is the dashboard.
+  **Stability**: pyproject **0.2.0** vs `__version__` **0.1.0**; no
+  CHANGELOG/VERSIONING/STABILITY/CONTRIBUTING/SECURITY/docs; 0 CI workflows; no
+  `py.typed`/mypy/ruff config; no public-API snapshot test; the one versioned
+  thing is `SERIALIZATION_SCHEMA_VERSION = 1` (21 refs). Literature: OpenHands
+  SDK's four principles (optional isolation, stateless by default, separation of
+  concerns, two-layer composability), Confucius AX/UX/DX, Harness Engineering
+  (11 systems, 7 subsystems, 29 patterns, no framework imports, SKILL.md 9/11 >
+  MCP 8/11), MCP 2026-07-28 (stateless, per-request capability negotiation,
+  `server/discover`, MRTR), A2A v1.0 agent card at `/.well-known/agent-card.json`,
+  Python entry points (vLLM, Gymnasium), LeRobot vertical integration, Kinex
+  primitives-at-hardware-resolution (77.4% RoboDojo at 4.8× lower API cost),
+  OpenRUA zero-abstraction (99.0% CaP-Bench), uvx/npx zero-install first
+  contact, docs-as-tests, ADK-Rust tiers + deprecation lifecycle, agent-did
+  public-API contract. 28 sources; registers DEP-044 (install closure), DEP-045
+  (scaffold/zero-config), DEP-046 (`layers_dir` unread), DEP-047 (version skew +
+  no stability contract); 10 design rules R0–R10.
 
 ### 2.4 — 2027-01-01
 - **Findings**: content/multi-agent/adaptive-bitmask-capability.md
@@ -452,6 +500,7 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 14. ~~**1.1** Optimization Paths in Quantum-Classical Hybrid Models~~ — ★★☆ ◆◆◇ ✓ (see content/qml/optimization-paths-hybrid-qml.md)
 15. ~~**1.4** Backpropagation Kernels for Hybrid QML~~ — ★★☆ ◆◆◇ ✓ (see content/qml/backpropagation-kernels-qml.md) — 2027-01-01
 16. ~~**2.4** Adaptive Bitmask Implementations~~ — ★☆☆ ◆◆◇ ✓ (see content/multi-agent/adaptive-bitmask-capability.md) — 2027-01-01
+17. ~~**3.1** Open-Source Agentic SDK~~ — ★☆☆ ◆◆◆ ✓ (see content/robotics/open-source-agentic-sdk.md) — 2027-01-01
 
 ### 2.3 Bicameral Architecture Designs
 Two-chamber agent design where one subsystem generates proposals and another critiques/approves them, preventing runaway optimization.
