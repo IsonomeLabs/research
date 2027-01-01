@@ -54,6 +54,7 @@ Four-layer agent cognition (perception, deliberation, action, reflection) with e
 ### 2.3 Bicameral Architecture Designs
 Two-chamber agent design where one subsystem generates proposals and another critiques/approves them, preventing runaway optimization.
 - **Publishability**: ★★☆ | **Contribution**: ◆◆◇
+- **Status**: ✓ Completed 2026-06-14 → `content/multi-agent/bicameral-architecture-designs.md`
 
 ### 2.4 Adaptive Bitmask Implementations
 Dynamic permission and capability bitmasks that evolve based on agent trust scores and task context. Security + flexibility tradeoff research.
@@ -101,6 +102,7 @@ Automated methods to calibrate simulation physics parameters (friction, damping,
 ### 3.4 Control Plane / Data Plane Separation in Robotics
 Applying telecom/datacenter architecture principles to robot fleets. Control plane handles mission logic; data plane handles sensor/actuator streams.
 - **Publishability**: ★★☆ | **Contribution**: ◆◆◇
+- **Status**: ✓ Completed 2026-12-31 → `content/robotics/control-plane-data-plane-robotics.md`
 
 ---
 
@@ -215,6 +217,32 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 ---
 
 ## Completed Research
+### 3.4 — 2026-12-31
+- **Findings**: content/robotics/control-plane-data-plane-robotics.md
+- **Publishability**: ★★☆ | **Contribution**: ◆◆◇ | **Quality**: 4/5
+- **Summary**: The split transfers, but as an *authority + timescale* rule, not a placement
+  rule. A fleet control plane is a mixed-criticality real-time system (MC-TLS, 800 robots,
+  4,200 req/s: right-of-way 50 ms / replan 200 ms / task assignment 2 s; FCFS P99.9 312 ms,
+  2.7% misses → two-level EDF+CBS 41 ms max, 0.003% misses, starvation 14%→0%); no
+  deterministic guarantee exists — admission is an empirical quantile. The plane the field
+  is missing is the **context plane**: a bounded descriptor (≤1 KB at 10 Hz, 180 B for a
+  4-peer fleet, 0.01% of data-plane bandwidth, 0.10 ms per policy decision) that the control
+  plane is *not allowed* to see past; policy ranking flips with budget (crossover 5–10%),
+  wrong policy costs 7.7 AP. Separation creates stale authority — leases are not enough,
+  the resource must validate a fencing epoch (Kleppmann). Detectors are blind by
+  construction (gray failure, differential observability); control planes fail metastably
+  (vulnerable state → trigger → work amplification). Safety is local and certified
+  (ISO 3691-4 Annex B → ISO 13849, person detection PL d; Simplex switch in the data path).
+  Open-RMF is a *negotiated* control plane (shared space-time schedule, peer negotiation,
+  task auction as bids from data-plane estimates, mutex groups = region leases, reservation
+  node, commission/decommission). Measured on isonome: equilibrium step 7.8 µs vs Mneme
+  consolidation 3,555 µs at 1,000 entries (99.5% of the tick); tick 19.5 µs at 0 entries →
+  3,570 µs at 1,000; a 4,000-store burst makes the next tick 1,516 ms (EPISODIC_CAPACITY
+  1,000 forces a sync drain) — 190,000× the control step. `FleetTensionView.from_agents`
+  20–31 µs, snapshot 1,596 B/agent, `summary()` 6,137 B. Proposes `AgentDescriptor`
+  (≤512 B ≤10 Hz), a maintenance budget on the tick, and `PillarLease` epochs — read-only
+  first, nothing writes. Registers DEP-017.
+
 ### 1.2 — 2026-12-31
 - **Findings**: content/qml/layer-importance-hybrid-qml.md
 - **Publishability**: ★★★ | **Contribution**: ◆◆◇
@@ -241,6 +269,10 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
   "ceiling"). Design sketch for a CalibrationKernel (posterior + support + guards) and an
   evaluation protocol incl. calibration-utility-per-real-second. Resolves the 3.3 dependency of
   `simulation-software-agentic-robotics.md`. Registers DEP-009 for the framework analogue.
+
+### 2.3 — 2026-06-14 (bookkeeping fix — was researched but unlisted)
+- **Findings**: content/multi-agent/bicameral-architecture-designs.md
+- **Publishability**: ★★☆ | **Contribution**: ◆◆◇
 
 ### 1.3 — 2026-06-05 (bookkeeping fix — was researched but unlisted)
 - **Findings**: content/qml/1-bit-transformers-qml.md
@@ -298,3 +330,10 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 10. ~~**2.5** Schema Evolution in Agent Systems~~ — ★★☆ ◆◆◆ ✓ (see content/multi-agent/schema-evolution-distributed-agents.md)
 11. ~~**2.2** Quadcameral / Reflexive Architecture~~ — ★★☆ ◆◆◇ ✓ (see content/multi-agent/quadcameral-reflexive-architecture.md)
 12. ~~**2.7** Graph Representations for Agent Networks~~ — ★★☆ ◆◆◇ ✓ (see content/multi-agent/graph-representations-agent-networks.md)
+13. ~~**3.4** Control Plane / Data Plane Separation in Robotics~~ — ★★☆ ◆◆◇ ✓ (see content/robotics/control-plane-data-plane-robotics.md)
+
+### 2.3 Bicameral Architecture Designs
+Two-chamber agent design where one subsystem generates proposals and another critiques/approves them, preventing runaway optimization.
+- **Publishability**: ★★☆ | **Contribution**: ◆◆◇
+- **Status**: ✓ Completed 2026-06-14 → `content/multi-agent/bicameral-architecture-designs.md` (bookkeeping fix 2026-12-31: was researched but unlisted)
+
