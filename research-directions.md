@@ -126,6 +126,7 @@ Best practices for third-party API ingestion in agent workflows, including rate 
 ### 4.3 CLI Tool Design + Documentation Systems
 Building developer-facing CLI tools with embedded documentation, auto-generated help, and plugin architectures. Reference: npx-style ergonomics.
 - **Publishability**: ★☆☆ | **Contribution**: ◆◆◇
+- **Status**: ✓ Completed 2027-01-01 → `content/systems/cli-tool-design-documentation.md`
 
 ### 4.4 LaTeX Technical Documentation Workflows
 Automated pipelines for turning research notes into publication-ready LaTeX. Integration with version control and collaborative editing.
@@ -222,6 +223,51 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 ---
 
 ## Completed Research
+
+### 4.3 — 2027-01-01
+- **Findings**: content/systems/cli-tool-design-documentation.md
+- **Publishability**: ★☆☆ (engineering note / internal standard) | **Contribution**: ◆◆◇ | **Quality**: 4/5
+- **Summary**: The CLI is the only surface a new developer or an agent reaches
+  without an MCP server, and isonome's is wired but undocumented as a document.
+  Measured with `examples/cli_surface_probe.py` (8 cells A–H, 94 tests).
+  **Tree**: 8 leaf commands under 6 top-level names (5 + `cache` group of 3),
+  9 tree nodes, 9 positional arguments (**7 undocumented**), 27 options
+  (**8 undocumented**), 18 short flags, 22 defaults, 1 required, **1 boolean
+  flag** (`--near-match`, no negated form; `--near-match true` → rc 2 "Got
+  unexpected extra argument(s) (true)"), **0 examples in any help**; root epilog
+  `None`; no `--version` / `--json` / `--dry-run` / `--quiet` / `--no-color`; no
+  docs URL; no exit-code table. **Help**: root 1,920 chars at `COLUMNS=100`
+  (1,702 at 80); command help totals **1,088 chars**; 5 of 8 are one-liners
+  (init 29, sim 29, cache list 35, calibrate 49, cache put 58; deploy 353,
+  run 467); bare `isonome` = rc 2 boxed "Missing command." on stderr, no command
+  list; `isonome help` → "No such command 'help'."; `init` prints one line and
+  names no next command; RST backticks from docstrings leak into `run --help`.
+  **Exit codes**: only 0/1/2; **5 failure kinds collapse onto 1** (conflict,
+  no-input ×2, not-found); all errors stderr, none stdout; usage errors are a
+  rich box (8 cases), app errors plain lines of which **1 of 4** carries an
+  `Error:` prefix → two formats, three prefixes; near miss suggests (`deply` →
+  deploy), far miss does not. **JSON**: 3 of 8 commands print JSON on stdout
+  (cache list/lookup, calibrate), 5 prose, **0 mixed**; deploy writes JSON to a
+  file; no `--json`/`--output`/`--format`/`--quiet`, no `NO_COLOR`, no `isatty`;
+  cache miss = rc 1 + empty stdout + prose; JSON is indent=2. **Docs**: README
+  mentions **0** of the 8 commands and 0 "CLI"; PRD 4; no `docs/`, no man page;
+  **1** `--help` occurrence in 3,489 tests; CLI cannot report its version
+  (`--version` rc 2) while dist/pyproject say 0.2.0. **Completion**: protocol
+  works (6 root, 3 cache, rc 0) though the script embeds no names; script is 267
+  chars **identical for bash/zsh/fish/powershell**; `--show-completion` only on
+  root; `python -m isonome.cli` produces the unusable var
+  `_PYTHON _M ISONOME.CLI_COMPLETE`. **Plugins**: 1 entry-point group
+  (console_scripts), 0 `[project.entry-points]`, 0 discovery calls, 0
+  importlib.metadata uses, 1 static `add_typer`, 8 decorators, 0 hooks, 0 layer
+  registry; stale `isonome.egg-info/` (0.1.0, **no entry points**) shadows the
+  installed 0.2.0 when the checkout is on `sys.path` (pytest). **npx/startup**:
+  `python -m isonome.cli` works; console script installed; PyPI **404**;
+  requires-python >=3.11; `--version` absent so nothing can be pinned/verified;
+  timings: help 177 ms, init 147 ms, `cache list` **2,445 ms (13.8× help)**
+  because it imports torch (2,263 ms) to list a directory. 32 sources; 14 design
+  rules R0–R14; registers DEP-052 (no version/docs reference), DEP-053 (no JSON
+  channel/flag), DEP-054 (help string is not the contract: choices, codes,
+  prefix), DEP-055 (no plugins + egg-info shadow).
 
 ### 3.1 — 2027-01-01
 - **Findings**: content/robotics/open-source-agentic-sdk.md
@@ -501,6 +547,7 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 15. ~~**1.4** Backpropagation Kernels for Hybrid QML~~ — ★★☆ ◆◆◇ ✓ (see content/qml/backpropagation-kernels-qml.md) — 2027-01-01
 16. ~~**2.4** Adaptive Bitmask Implementations~~ — ★☆☆ ◆◆◇ ✓ (see content/multi-agent/adaptive-bitmask-capability.md) — 2027-01-01
 17. ~~**3.1** Open-Source Agentic SDK~~ — ★☆☆ ◆◆◆ ✓ (see content/robotics/open-source-agentic-sdk.md) — 2027-01-01
+18. ~~**4.3** CLI Tool Design + Documentation Systems~~ — ★☆☆ ◆◆◇ ✓ (see content/systems/cli-tool-design-documentation.md) — 2027-01-01
 
 ### 2.3 Bicameral Architecture Designs
 Two-chamber agent design where one subsystem generates proposals and another critiques/approves them, preventing runaway optimization.
