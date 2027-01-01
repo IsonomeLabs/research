@@ -16,6 +16,7 @@ Objective: Become the go-to expert in QML systems, specifically at the intersect
 ### 1.1 Optimization Paths in Quantum-Classical Hybrid Models
 Investigating how to optimize training pipelines when quantum layers are embedded in classical neural networks. Focus on gradient propagation bottlenecks.
 - **Publishability**: ★★☆ | **Contribution**: ◆◆◇
+- **Status**: ✓ Completed 2027-01-01 → `content/qml/optimization-paths-hybrid-qml.md`
 
 ### 1.2 Layer Importance Analysis
 Determining which layers in a hybrid model benefit most from quantum acceleration vs. classical computation. Target: systematic pruning/assignment protocols.
@@ -217,6 +218,31 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 ---
 
 ## Completed Research
+### 1.1 — 2027-01-01
+- **Findings**: content/qml/optimization-paths-hybrid-qml.md
+- **Publishability**: ★★☆ | **Contribution**: ◆◆◇ | **Quality**: 4/5
+- **Summary**: The barrier is a five-layer cost stack, not one exponent. (1) Expressivity is paid
+  in measurement settings by theorem: `X_exp ≤ 4^n/F_eff − F_eff`, `X_exp ≥ F_eff` — a maximally
+  expressive circuit has `F_eff = 1` (no two gradient components measurable at once), `X_exp = 2^n`
+  still allows `0.618·2^n`; SLPA attains the bound by symmetry. (2) Structure buys credit
+  assignment: 16 circuits per gradient for 44 commuting-generator parameters vs 1006 for 40
+  non-commuting vs 816 for 48 quantum-convolutional (16 qubits); backprop-like scaling is
+  impossible for unstructured circuits with single-copy input access. (3) Shots: `2×10^14` shots
+  ≈ six years at 1 MHz for 1000 params / 1000 points / precision 1e-4; trainability as
+  `depth·qubits ≲ 1/ε²`. (4) Wall-clock is interface-bound: cutting `O(9^c)` per estimator query
+  with 53% median reconstruction time at 3 cuts; batching moves latency-bound → compute-bound;
+  dataset-parallel methods take circuit evals per cost evaluation `N → 1`. (5) The update rule is
+  a design axis: GA beat GD/SGD/BFGS on an ion trap, a PPO surrogate is not bound by the BP
+  concentration bound (2490×/7876×/673× per iteration at n=20, flat variance), and the BP regime
+  has exponentially many low-quality local minima so "large gradient" ≠ progress. Hybrid couplings
+  are gradient prosthetics: QPINN-MAC proves `‖∇L‖ ≤ O(1/√(depth·qubits))`; a classical middle
+  layer and residual wirings restore flow; the *input*-gradient plateau kills backprop into the
+  classical encoder. Caveat: structure that prevents BPs often also allows classical simulation.
+  **Derived corollary (§3.2)**: on the frontier `S ≈ (P/F_eff)(σ_g²/ε²)` — `F_eff` falls and
+  `σ_g²` falls with `X_exp`, so both factors of gradient cost move the same way;
+  `S ≈ P·4^n/ε²` at max expressivity vs `1.618·P/ε²` at `X_exp = 2^n`. Registers DEP-021 (predict
+  per-axis authority from damping instead of measuring it — read-only, out-of-regime transfer test).
+
 ### 3.4 — 2026-12-31
 - **Findings**: content/robotics/control-plane-data-plane-robotics.md
 - **Publishability**: ★★☆ | **Contribution**: ◆◆◇ | **Quality**: 4/5
@@ -331,6 +357,7 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 11. ~~**2.2** Quadcameral / Reflexive Architecture~~ — ★★☆ ◆◆◇ ✓ (see content/multi-agent/quadcameral-reflexive-architecture.md)
 12. ~~**2.7** Graph Representations for Agent Networks~~ — ★★☆ ◆◆◇ ✓ (see content/multi-agent/graph-representations-agent-networks.md)
 13. ~~**3.4** Control Plane / Data Plane Separation in Robotics~~ — ★★☆ ◆◆◇ ✓ (see content/robotics/control-plane-data-plane-robotics.md)
+14. ~~**1.1** Optimization Paths in Quantum-Classical Hybrid Models~~ — ★★☆ ◆◆◇ ✓ (see content/qml/optimization-paths-hybrid-qml.md)
 
 ### 2.3 Bicameral Architecture Designs
 Two-chamber agent design where one subsystem generates proposals and another critiques/approves them, preventing runaway optimization.

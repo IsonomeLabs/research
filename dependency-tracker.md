@@ -4,6 +4,19 @@ Tracks what's blocked and what it's waiting for.
 
 ## Active Blockers
 
+### DEP-021: Axis authority is measured per axis, never predicted from structure — 2027-01-01
+- **Blocking**: isonome-improvement (any cost claim about a per-axis control). The band filter's 13.33% aggregate is an average over eight authorities measured per axis in iteration-046 (10.15%–15.56%, Spearman −0.905 against `axis.damping`, 8 axes, one regime: band 0.8, §2 i.i.d. noise). Nothing in the framework predicts an axis's intervention rate from its structure — every axis must be measured.
+- **Progress (role C research, topic 1.1)**: the quantum-classical measurement-efficiency theorem (`X_exp ≤ 4^n/F_eff − F_eff`, Chinzei et al., npj Quantum Inf 11:79, 2025) states the general rule this instance is a case of: expressivity is paid in measurement settings, and structure (symmetry, commuting generators) is what buys simultaneous measurement. If per-axis authority is predictable from `axis.damping`, a consumer may predict the cost of a tighter band per axis instead of measuring it.
+- **Waiting for**: research complete (`content/qml/optimization-paths-hybrid-qml.md` §8.2; `isonome-framework/research/safety-constrained-autonomy.md` for the band semantics)
+- **Since**: 2027-01-01
+- **Urgency**: low (read-only probe; no controller change proposed)
+- **Research status**: complete
+- **Suggested scope (keep small)**: re-run `examples/safety_filter_probe.py` at a second band (e.g. 1.0) and a second drive regime (coherent ±0.5, as in iteration-045's secondary arms) and report the Spearman ρ between per-axis intervention rate and `axis.damping` in each. If the ordering transfers across band/regime, a predictor is justified. If it does not, the per-axis measurement is irreducible and the aggregate is the only honest summary.
+- **Exit question**: does the damping ordering predict per-axis authority *out of regime* (different band width, different drive statistics)? A no is a useful finding and is the likely answer with 8 points.
+- **Do NOT do**: do not fit a predictor to the 8 registered points and ship it; do not change the band, the deadband 0.3 or the clip 1.0; do not add per-axis counters beyond iteration-046's `filter_interventions_by_axis`; no controller may read any predictor in phase 1.
+- **Detection**: no predictor exists anywhere in `isonome/`; the only per-axis authority numbers live in the iteration-046 write-up (`iterations/iteration-046-filter-per-axis-attribution.md`) and in `examples/safety_filter_probe.py` output; `filter_interventions_by_axis` on the engine is the measured surface a predictor would have to replace.
+- **Resolution**: Pending — research complete 2027-01-01
+
 ### DEP-020: No safety certificate for the band / relay (DEP-019 P4) — 2026-12-31
 - **Blocking**: isonome-improvement agent (safety case). P1 (read-only `EnvelopeAudit`, CLIPPED event, `configured_damping`) landed in iteration-044; **P3 (band filter with authority) landed in iteration-045** — see the resolved entry below. What is still missing is the certificate: nothing proves the deadband relay is stable, and the band filter is a wall with no restoring term.
 - **Progress (iter-046)**: the filter's own accounting now crosses the engine boundary — `filter_projected` / `filter_rejected` split and `filter_interventions_by_axis` (per-axis counts) are on the engine, persisted, and printed by the probe. Measured at the registered band: per-axis intervention rate 10.15%–15.56% (1.53× spread, ~14 SE), ordered by `axis.damping` (Spearman −0.905) not band width; the narrowest band (`autonomy_safety`, 1.40 wide) has the LOWEST rate. The aggregate 13.33% is an average over eight different authorities.
