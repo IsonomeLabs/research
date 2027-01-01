@@ -809,3 +809,37 @@ Measured on 2027-01-01 in the project sandbox: Python 3.11.15, Typer 0.35.0, pyd
 2.14.4, torch 2.16.0+cpu. Full suite at the time of writing: **3,489 passed, 4 skipped**
 plus the one env-only mujoco failure. Timing numbers vary ±2× with machine load; the
 probe's pins are ratio-based for that reason (`cache_list > 3 × help`).
+
+## 15. Resolution addendum — iteration-060 (2027-01-01)
+
+DEP-052 landed the day it was registered. Re-measured after the change
+(`python examples/cli_surface_probe.py --json`, Typer 0.35.0):
+
+| quantity | §2/§8 value | now |
+|---|---|---|
+| `isonome --version` | rc 2 `No such option` | rc 0, `isonome 0.2.0` (stdout; same from checkout and `cwd=/tmp`) |
+| root help chars (COLUMNS=100) | 1920 | 2425 (epilog + `--version` row) |
+| `help_has_docs_url` / `help_mentions_exit_codes` | False / False | True / True |
+| README mentions of the 8 leaf commands | 0 | 8 (1 each) |
+| `--version` available for pinning (cell H) | False | True |
+
+What the addendum changes in the *rules*, not just the numbers: §9 R2 said "exit codes
+and streams are a contract". Trying `no_args_is_help=True` showed the contract has a
+third leg — **which stream help lands on**. Typer writes the no-args help to *stdout*
+while exiting 2, so a caller cannot keep reading "non-empty stdout = data". The flag was
+reverted and bare `isonome` stays a stderr usage error; the command list remains one
+`--help` away. Both the epilog and the generated README block state the coarse table
+(0/1/2) and the docs URL, and both are generated from / pinned to the live tree
+(`examples/gen_cli_readme.py --check`, `tests/test_cli_readme.py`).
+
+Still open from §10: DEP-053 (no JSON channel on the 5 prose commands), DEP-054 (help is
+not the parser contract: `--protocol` unconstrained, 5 failure kinds on exit 1), DEP-055
+(plugin discovery; the stale `egg-info` shadow — `--version` deliberately reads
+`isonome.__version__` rather than `importlib.metadata` because of it).
+
+A probe caveat found while landing this: `_command_io()` classifies *every* module-level
+function in `cli.py` by its `typer.echo` calls, so adding a private helper that echoes
+(`_print_version`) made the probe report a ninth command emitting prose (3 JSON / 5 prose
+became 3 / 6). The scan now skips underscore-prefixed helpers; any future probe that maps
+AST functions to CLI commands should filter on the decorator, not on the presence of an
+echo.
