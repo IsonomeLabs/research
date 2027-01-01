@@ -4,6 +4,56 @@ Tracks what's blocked and what it's waiting for.
 
 ## Active Blockers
 
+### DEP-048: `apply_feedback_batch()` has no arbitration rule — only the last offer per axis survives, by batch position, and the loser is never recorded — 2027-01-01
+- **Blocking**: isonome-improvement agent (any claim that a multi-pillar tick composes its pillars' feedbacks; the batch docstring says "sum" while the code keeps the last element of the list)
+- **Waiting for**: research complete (`isonome-framework/research/cross-pillar-arbitration.md` §2.1–2.4, §3 phase 1+2, probe `examples/arbitration_probe.py` cells A–C, E)
+- **Since**: 2027-01-01
+- **Urgency**: high (correctness-adjacent: a pillar's feedback is silently lost on 3 reachable axes, and the winner is decided by the `_pillar_map` literal order `cognition → praxis → mneme`, not by confidence)
+- **Research status**: complete (911 lines, 52 KB, 7 probe cells, 32 tests)
+- **Evidence**: cell D pair cognition −0.10 (0.70) then mneme +0.30 (0.70) on `consolidate_prune` → axis −0.10 → **+0.0155** (the mneme step alone; the two calls applied one at a time give −0.023); confidence 0.05 last beats confidence 0.95 first (−0.10275 vs 0.16125); the three-feedback batch has 6 distinct end positions across its 6 permutations; `mneme=` argument order does not change the batch order (cell E); 10 literal `Feedback(tension_axis_id=…)` sites, 3 axes written from >1 site, 1 cross-pillar site (`cognition/pillar.py:929` → `consolidate_prune`)
+- **Suggested first scope (keep small)**: phase 1 only — a read-only `ArbitrationRecord` per (tick, axis): offered list, aggregate step, rule name, per-offer disposition ∈ {applied, superseded, clipped, filtered, cooldown_damped}. Expose via `TensionEventLog.query(kind="arbitration")` or `engine.last_arbitration(axis)`. No number the engine computes may change.
+- **Exit question it must answer**: for the cell-D pair, does the record name exactly one applied and one superseded offer, and does its `applied` set match the axis's actual delta to 1e-12? If the record cannot be produced without changing an axis position, stop — the record is not additive and that is the finding.
+- **Do NOT do in phase 1**: do not change the composition rule (phase 2, default `sum`, is a separate change); do not add `rule=` to `apply_feedback_batch` yet; do not touch the clip bound; do not add a `PillarLease`/priority field; do not reorder `_pillar_map`
+- **Detection**: `grep -rn "ArbitrationRecord\|last_arbitration" isonome/` empty; `python examples/arbitration_probe.py --cell D` → `rule_named None`, `offered 2`, `applied 1`
+
+### DEP-049: the batch records a phantom `FEEDBACK_APPLIED` for the dropped offer, reconstructs `position_before` by subtraction (wrong under a clip), and `TensionEventType` has no `SUPERSEDED` member — 2027-01-01
+- **Blocking**: isonome-improvement agent (audit trail: "who moved this axis" cannot be answered from the event log; `delta` is the pre-damping `signal × confidence`, not the applied step)
+- **Waiting for**: research complete (research/cross-pillar-arbitration.md §2.5, §2.6, §3 phase 1/4, probe cell D)
+- **Since**: 2027-01-01
+- **Urgency**: medium
+- **Research status**: complete
+- **Evidence**: the 2-offer collision emits **two** `FEEDBACK_APPLIED` events (cognition 0.054 → 0.0155 `delta` −0.07; mneme −0.1 → 0.0155 `delta` 0.21) while the axis moved once; `log_chain_continuous False`; signed deltas sum 0.14 vs actual 0.1155, absolute deltas 0.28 (2.4× the movement); at the upper clip two colliding pushes log `position_before` 0.67 and 0.615 when the axis was at 1.0; a `CLIPPED` event is emitted for an offer the overwrite then discarded; `TensionEventType` has 8 members, none meaning "offered but not applied"
+- **Suggested first scope (keep small)**: add `TensionEventType.SUPERSEDED` and record `position_before` from the axis (not `pos_after − effective_delta × (1 − damping)`); emit one `FEEDBACK_APPLIED` per axis per batch with the applied delta, one `SUPERSEDED` per dropped offer. Keep `CLIPPED` only for an applied step.
+- **Exit question it must answer**: after the change, does `event[i].before == event[i-1].after` hold within a tick, and does `first.before + Σ applied deltas == axis.position` (1e-12) for both the cell-D pair and the clipped pair at 1.0? If the log still cannot chain, say which event breaks it.
+- **Do NOT do in phase 1**: do not rename `delta` (R5: a second column `weighted_signal` instead); do not remove the existing events (additive); do not make the log non-optional; do not re-tune the clip
+- **Detection**: `grep -n "SUPERSEDED" isonome/equilibrium/event_log.py` empty; `python examples/arbitration_probe.py --cell D` → `phantom_events 1`, `chain_continuous False`
+
+### DEP-050: a dropped feedback still spends cooldown budget and the agent/engine feedback counters disagree — 2027-01-01
+- **Blocking**: isonome-improvement agent (a feedback that never acted can silence the ones that would; `total_feedback_received` vs `_feedback_applied` cannot both be right)
+- **Waiting for**: research complete (research/cross-pillar-arbitration.md §2.7, §3 phase 3, probe cell F)
+- **Since**: 2027-01-01
+- **Urgency**: medium (depends on DEP-031's suppressed-hit re-stamp)
+- **Research status**: complete
+- **Evidence**: 3 cognition pushes on one axis in one batch → **1** step (−0.1 → −0.067) but **3** cooldown hits (`hit_count 3`, `multiplier 0.25`) and the next real push is scaled to **0.125** (cell F); same tick the engine counts `total_feedback_received` 1 while the agent counts `_feedback_applied` 2
+- **Suggested first scope (keep small)**: call `check_and_apply` only for offers the rule applies (or charge and refund in the arbitration record); split `feedback_offered` / `feedback_applied` counters
+- **Exit question it must answer**: after the change, does a 3-offer batch produce exactly 1 cooldown hit and equal counters on both objects, with the next push scaled by 1.0 instead of 0.125? If the counters cannot be made equal without changing a public name, report the name.
+- **Do NOT do in phase 1**: do not touch `FeedbackCooldownManager`'s window/decay constants; do not fix DEP-031 here; do not change the cooldown default (off)
+- **Detection**: `python examples/arbitration_probe.py --cell F` → `cooldown_hits 3`, `engine_count 1`, `agent_count 2`
+
+### DEP-051: `detect_cross_pillar_conflicts()` measures magnitude, pools the whole log, counts dropped pushes as applied, and attributes later single-pillar traffic to the original collision — 2027-01-01
+- **Blocking**: isonome-improvement agent (the shipped detector's intensity is a function of log length, so it is not a conflict measure; any panel or gate reading it inherits that)
+- **Waiting for**: research complete (research/cross-pillar-arbitration.md §2.6, §3 phase 4, probe cell D)
+- **Since**: 2027-01-01
+- **Urgency**: low-medium
+- **Research status**: complete
+- **Evidence**: intensity `min(Σ|per-pillar totals|/2, 1)` = 0.14 for the cell-D pair (0.07 + 0.21 = 0.28); unchanged after 20 idle ticks on another axis; same-sign collisions correctly return `[]`
+- **Suggested first scope (keep small)**: `detect_cross_pillar_conflicts(agent_tick=None, window=None)` — group by `(agent_id, agent_tick, axis_id)` using DEP-025's attribution fields, intensity `1 − |Σ| / Σ|·|`, and mark whether the losing side was applied
+- **Exit question it must answer**: on the cell-D pair at tick 0, is the windowed intensity a disagreement ratio (0.5 for equal-and-opposite) rather than 0.14, and is it unchanged by 20 ticks of traffic on other axes? If the ratio cannot be computed from the current events (because dropped pushes are logged as applied), phase 1 of DEP-049 must land first and that is the finding.
+- **Do NOT do in phase 1**: do not change the function name or its return shape for callers that pass no arguments (keep the legacy path until DEP-049 lands); do not add a new threshold
+- **Detection**: `python examples/arbitration_probe.py --cell D` → `conflict_intensity 0.14`, `windowed False`
+- **Resolution**: Pending implementation decision by framework team
+- **Consumer note (2027-01-01, dashboard role B — ARBITRATION · SHARED-AXIS COLLISION panel)**: the panel reads the detector verbatim from the live log and measured the pooling on a real agent: the cell-D collision reports **0.2718** after 2 batches (bare-engine value 0.14 for the same pair), and a controlled replay shows the *pillar set* also grows — after the pair plus 5 single-pillar praxis pushes on the same axis, `detect_cross_pillar_conflicts()` returns `{cognition, mneme, praxis}` with intensity **0.2275** although praxis never opposed anyone. So the detector's magnitude and its attribution are both pooled over the whole log; the dashboard labels the intensity "POOLED" (DEP-051 chip) rather than presenting it as a conflict score. Panel: `dashboard/index.html` §ARBITRATION · SHARED-AXIS COLLISION, payload `state["arbitration"]`, tests `tests/dashboard/test_arbitration_viz.py` (36).
+
 ### DEP-044: the declared install cannot import the agent — 3 of 13 public modules import under `pydantic`/`typer`/`rich`; numpy at `isonome/types/__init__.py:28` blocks 6, torch blocks 6 more (incl. `core.agent` and `core.app`) — 2027-01-01 — ✅ RESOLVED 2027-01-01 (iteration-056)
 - **Blocking**: isonome-improvement agent (any claim that the open-source runtime installs and runs from its declared dependencies; the README's `pip install isonome` → `from isonome.core.agent import Agent` path; any packaging/release work). Measured (`examples/sdk_surface_probe.py` cell B, blocking every third-party top-level name not in `[project].dependencies` in a fresh interpreter): importable **3/13** (`isonome`, `isonome.core.config`, `isonome.cli`); **10 `ModuleNotFoundError`**. One-package blocks localise the walls: numpy → `types, agent, equilibrium, cognition, mneme, praxis` (6); torch → `bridge, cognition, core.agent, core.app, praxis, safety` (6). Declaring numpy alone would leave **7/13** importable and 6 still needing torch. The built wheel `isonome-0.2.0-py3-none-any.whl` (110 files) lists `Requires-Dist: pydantic>=2.0, rich>=13.0, typer>=0.9` and `torch; extra == 'vla'`, **no numpy**, no `py.typed`, 0 examples / 0 tests / 0 dashboard. `pypi.org/pypi/isonome/json` returns **404** (not published).
 - **Waiting for**: a decision on torch — declare it a base dependency (pulls the `vla` stack into every install) or make the imports lazy in the six modules (touches `bridge, cognition, core.agent, core.app, praxis, safety`). numpy has no such question.
