@@ -14,6 +14,7 @@ Tracks what's blocked and what it's waiting for.
 - **Exit question it must answer**: with `store(now=...)`, is a fake-clock experiment bit-reproducible without any private back-dating (`_rewind`)? Predicted: yes, and the probe's cells could drop `_rewind` entirely.
 - **Do NOT do**: do NOT add an anchor clamp before `store()` has a clock (it pins promoted entries to wall time — measured); do not change the defaults (wall clock) for production callers; do not change `access()`'s +0.03 boost or `rehearse()`'s +0.15; do not make `now` positional.
 - **Detection**: `grep -n "def store" -A12 isonome/mneme/hierarchical.py` shows no clock; `MemoryEntry.created_at = field(default_factory=time.time)`; `python -c "HierarchicalMneme().store('x').created_at"` → wall time regardless of any injected clock.
+- **Consumer surface (2027-01-01, role B)**: the dashboard MEMORY RETENTION → CLOCK CONTRACT block renders `store_wall_bound` (`STORE WALL-BOUND (DEP-024)`), the anchor epoch (`wall` / `injected` / `mixed`), a behavioural self-test (`store born wall`), and warns on `MIXED EPOCHS` / `FUTURE ANCHOR ×N`. When DEP-024 lands, that `store()` chip flips to ✓ by itself (it is an `inspect.signature` read) and the `store_born_wall` self-test cell must be re-read; the dashboard's own self-test back-dates with a private `replace()` on `_working` until then.
 - **Resolution**: Pending
 
 ### DEP-022: No interference term in Mneme — recall() writes nothing to the competitors it does not return (RIF signature 0.0 at every delay) — 2027-01-01
