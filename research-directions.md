@@ -29,6 +29,7 @@ Exploring extreme quantization (1-bit weights/activations) to reduce qubit overh
 ### 1.4 Backpropagation Kernels
 Designing custom kernel implementations for backpropagation that interface with quantum simulators and real QPUs. Estimated 3–4 day sprint for core proofs.
 - **Publishability**: ★★☆ | **Contribution**: ◆◆◇
+- **Status**: ✓ Completed 2027-01-01 → `content/qml/backpropagation-kernels-qml.md`
 
 ### 1.5 Semantic Hashing (Salakhutdinov & Hinton 2009)
 Revisiting semantic hashing as a bridge between discrete latent spaces and quantum state representations. Potential application in approximate nearest neighbor for quantum data.
@@ -220,6 +221,28 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 
 ## Completed Research
 
+### 1.4 — 2027-01-01
+- **Findings**: content/qml/backpropagation-kernels-qml.md
+- **Publishability**: ★★☆ | **Contribution**: ◆◆◇ | **Quality**: 4/5
+- **Summary**: The kernel layer, not the estimator, decides gradient wall-clock at QML scale.
+  QARK: the same adjoint implemented with fused layer primitives + schedule selection is 29.4×
+  (geomean) / 141.8× (max) faster than PennyLane Lightning's native GPU adjoint on RTX 6000 Ada
+  (24.7×/113.0× on RTX 4090) over 104 configurations, and Lightning itself is 134.8× ahead of
+  Qiskit Aer's general adjoint (264.9 s mean); minimum speedup 5.6× at 20 qubits (L2 cliff —
+  below it the win is launch overhead, above it locality). Derived corollary: schedule gap S ≈ 29
+  equals the PSR-vs-adjoint gap `P` at P ≈ 29 parameters, so no estimator ordering is stable
+  below P ≈ 100 without fixing the kernel. Backward fusion is a credit-assignment contract
+  (recompute each `|ψ_{j+k}⟩` and `∂L/∂θ_{j+k}` in reverse inside the fused block); k concurrent
+  derivatives need k+2 state tiles on 100 KB shared memory; checkpointed peak memory is
+  `(⌈l_var/α⌉·b + d/b)·M_sv ≥ 2√(⌈l_var/α⌉·d)·M_sv` minimised at `b* = √(d/⌈l_var/α⌉)` — so "O(√d)"
+  is a property of the kernel's effective fusion width α (12 vs 17 for 1,000 layers, α=m vs 2m),
+  not of the circuit; 20 qubits / 1,000 layers / 60k params / 1,000 samples ≈ 20 min/epoch.
+  Adjoint is analytic-only (PennyLane raises on shots>0), so on hardware the derivative "kernel"
+  is shot-batching + measurement-setting grouping. Q-TranSim: ML compilers cannot yet emit these
+  kernels (memory layouts incompatible); representation often beats device (3.45× Pauli kernel vs
+  30× GPU vs wrong-basis choice). 30 sources; no new framework blocker (advisory rules for the
+  framework in §7.2, watch items W1/W2 in §8).
+
 ### 4.1 — 2027-01-01
 - **Findings**: content/systems/distributed-systems-architecture.md
 - **Publishability**: ★☆☆ (engineering note; the cut-label claim is workshop-grade) | **Contribution**: ◆◆◇ | **Quality**: 4/5
@@ -394,6 +417,7 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 12. ~~**2.7** Graph Representations for Agent Networks~~ — ★★☆ ◆◆◇ ✓ (see content/multi-agent/graph-representations-agent-networks.md)
 13. ~~**3.4** Control Plane / Data Plane Separation in Robotics~~ — ★★☆ ◆◆◇ ✓ (see content/robotics/control-plane-data-plane-robotics.md)
 14. ~~**1.1** Optimization Paths in Quantum-Classical Hybrid Models~~ — ★★☆ ◆◆◇ ✓ (see content/qml/optimization-paths-hybrid-qml.md)
+15. ~~**1.4** Backpropagation Kernels for Hybrid QML~~ — ★★☆ ◆◆◇ ✓ (see content/qml/backpropagation-kernels-qml.md) — 2027-01-01
 
 ### 2.3 Bicameral Architecture Designs
 Two-chamber agent design where one subsystem generates proposals and another critiques/approves them, preventing runaway optimization.
