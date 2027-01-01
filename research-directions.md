@@ -114,6 +114,7 @@ Objective: Build the internal tooling and documentation standards that let a sma
 ### 4.1 Distributed Systems Architecture
 General research into consensus, message queues, and state synchronization for geographically distributed agent networks.
 - **Publishability**: ★★☆ | **Contribution**: ◆◆◇
+- **Status**: ✓ Completed 2027-01-01 → `content/systems/distributed-systems-architecture.md`
 
 ### 4.2 API Integration Patterns
 Best practices for third-party API ingestion in agent workflows, including rate limiting, failover, and schema versioning.
@@ -218,6 +219,41 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 ---
 
 ## Completed Research
+
+### 4.1 — 2027-01-01
+- **Findings**: content/systems/distributed-systems-architecture.md
+- **Publishability**: ★☆☆ (engineering note; the cut-label claim is workshop-grade) | **Contribution**: ◆◆◇ | **Quality**: 4/5
+- **Summary**: An isonome fleet is a shared-nothing federation with a read-time
+  observer: N independent engines, no inter-agent channels, no shared authority
+  (`coupling_w = 0.0`), and one aggregate assembled at call time. The read-side
+  contracts the literature specifies are absent, unstated, or unpopulated —
+  measured with `examples/distributed_semantics_probe.py` (4 cells, 1.8 s,
+  17 tests). **(a) Cut**: `TensionSnapshot` carries `agent_id, axes, timestamp,
+  trigger` and **no tick**; `FleetTensionView.summary()` has no tick key; a view
+  over agents at ticks 12/10/4 reports no skew, and the member timestamps differ
+  by 3.5e-5 s — timestamps are *read-time*, so they carry zero information about
+  logical age and the gossip rule `aged(max_age_s)` cannot fire on a live view
+  (`from_agents` re-stamps). With no channels, Chandy-Lamport consistency is
+  vacuous; the missing object is a **cut label** (`min_tick`, `max_tick`, `skew`,
+  `mixed`), not a snapshot algorithm. **(b) Log**: `TensionEvent` has 8 fields,
+  no event id and no agent id; `IsonomeAgent` never enables a log
+  (`engine.event_log is None`; the dashboard is the only producer);
+  `EquilibriumEngine._tick` is **0 with no log** and **80 after 80 events while
+  `agent.tick_count` is 10** — the event's `tick` is an event ordinal, not the
+  agent tick, and tick values 1…80 collide across all three agents; FIFO keeps 5
+  of 8. **(c) Bus**: `MessageBus.publish` is at-most-once and silent — 8
+  published → 5 delivered, 3 dropped, `publish()` returns None; before `start()`
+  it is a no-op; subscriber callbacks are independent tasks so completion order
+  reverses `[4,3,2,1,0]`; a raising handler surfaces only as one loop-level
+  unretrieved exception; **0 production callers**. **(d) Idempotency**:
+  `store()` never deduplicates (2 identical stores → 2 entries, batch → 2),
+  `content_hash()` equal but **0 call sites** in the package. Registers DEP-025
+  (event identity / tick conflation), DEP-026 (cut carries no logical time),
+  DEP-027 (`store()` idempotency key). Out of scope by evidence: consensus,
+  CRDTs, leases — until a writer exists; then the order is cut label → fencing
+  epoch validated by the resource (Kleppmann 2016; Chubby sequencers) →
+  idempotency key → delivery result. 45 sources.
+
 ### 1.1 — 2027-01-01
 - **Findings**: content/qml/optimization-paths-hybrid-qml.md
 - **Publishability**: ★★☆ | **Contribution**: ◆◆◇ | **Quality**: 4/5
