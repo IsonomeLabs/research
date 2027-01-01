@@ -6,6 +6,7 @@ Tracks what's blocked and what it's waiting for.
 
 ### DEP-020: No safety certificate for the band / relay (DEP-019 P4) — 2026-12-31
 - **Blocking**: isonome-improvement agent (safety case). P1 (read-only `EnvelopeAudit`, CLIPPED event, `configured_damping`) landed in iteration-044; **P3 (band filter with authority) landed in iteration-045** — see the resolved entry below. What is still missing is the certificate: nothing proves the deadband relay is stable, and the band filter is a wall with no restoring term.
+- **Progress (iter-046)**: the filter's own accounting now crosses the engine boundary — `filter_projected` / `filter_rejected` split and `filter_interventions_by_axis` (per-axis counts) are on the engine, persisted, and printed by the probe. Measured at the registered band: per-axis intervention rate 10.15%–15.56% (1.53× spread, ~14 SE), ordered by `axis.damping` (Spearman −0.905) not band width; the narrowest band (`autonomy_safety`, 1.40 wide) has the LOWEST rate. The aggregate 13.33% is an average over eight different authorities.
 - **Waiting for**: research complete (`isonome-framework/research/safety-constrained-autonomy.md` — §Roadmap P4, §Open Questions 1–4)
 - **Since**: 2026-12-31
 - **Urgency**: low (authority gap now covered by `TensionSafetyFilter`; this is a proof gap)
