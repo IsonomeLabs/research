@@ -187,6 +187,7 @@ Objective: Understand power structures and regulatory trends that affect tech de
 ### 7.1 DARPA Research Models
 Analyzing why DARPA consistently produces breakthrough technology (GPS, internet, stealth, self-guiding bullets). Researching their PM-funding model (~$100M per PM) and how it enables high-risk R&D.
 - **Publishability**: ★★☆ | **Contribution**: ◆◆◇
+- **Status**: ✓ Completed 2027-01-02 → `content/policy/darpa-research-models.md`
 
 ### 7.2 Antitrust & Big Tech Regulation
 Scenario planning for government crackdowns on social media monopolies. Policy lever analysis and public messaging frameworks.
@@ -225,6 +226,41 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 ---
 
 ## Completed Research
+
+### 7.1 — 2027-01-02
+- **Findings**: content/policy/darpa-research-models.md
+- **Publishability**: ★★☆ (workshop-grade analysis) | **Contribution**: ◆◆◇ | **Quality**: 4/5
+- **Summary**: The unit of the DARPA model is a program manager, not the agency.
+  DARPA attributes its record to trust/autonomy, limited tenure + urgency, a
+  sense of mission, and tolerance for failure — all four operationalised through
+  the PM: ~100 PMs, ~250 government staff, ~300 projects, six technical
+  offices (FY2024 AFR); 3–5 year tenure, 25%/yr turnover, PM creates the
+  program and selects/terminates projects, peer review optional (CRS R45088);
+  programs of tens of millions for 3–5 years, funded "just long enough to
+  determine feasibility" (CRS; The DARPA Model). The exam is the contract: the
+  Heilmeier Catechism's eight questions end in *"What are the mid-term and
+  final 'exams' to check for success?"*, and milestones are set in advance
+  (CRS; DARPA). The ARPA-able domain is narrow — mission-oriented research on
+  nascent S-curves in an inefficient innovation system (Azoulay, Fuchs,
+  Goldstein, Kearney 2019), with two key elements (organizational flexibility;
+  program-director authority to design, select, actively manage); the PM is an
+  embedded network agent, "conductor of an orchestra" (Fuchs 2010). The budget
+  is not the explanation: FY2026 enacted $4.322B, FY2027 request $5.039B
+  (+15%), share of DARPA-of-DOD RDT&E halved 6.4%→3.3% FY1996→FY2021, S&T
+  share 20.8% (CRS; DARPA; PB2027). Failure is real and cheap early
+  (psychic espionage, mechanical elephant, TIA 2003, Falcon HTV-2 2011,
+  Launch Challenge 2020 — CRS). The seams are structural: GAO-16-5 could not
+  determine transition rates across 150 programs completed FY2010–14, found
+  fewer than half of 10 reviewed programs met original technical goals, and
+  found transition de-emphasised in DARPA's key processes; 25% turnover loses
+  memory and network hiring reproduces the same networks (CRS); traditional
+  innovation metrics are ill-suited to the goal (Fuchs). Nine design rules
+  R0–R8 (named owner; exam before money; feasibility-length funding;
+  termination permitted; selection with the owner; bounded tenure with a
+  written handoff; portfolio-level judgment; name the transition customer;
+  copy authorities not the org chart). No framework blocker registered; two
+  advisory watch items W1 (DEP exit questions are unowned exams) and W2 (role
+  rotation is tenure without a formal handoff). 22 sources.
 
 ### 5.1 — 2027-01-02
 - **Findings**: content/social/governance-frameworks.md
@@ -625,6 +661,7 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 18. ~~**4.3** CLI Tool Design + Documentation Systems~~ — ★☆☆ ◆◆◇ ✓ (see content/systems/cli-tool-design-documentation.md) — 2027-01-01
 19. ~~**2.6** MCP Integration~~ — ★☆☆ ◆◆◇ ✓ (see content/multi-agent/mcp-integration.md) — 2027-01-02
 20. ~~**5.1** Social Governance Frameworks~~ — ★★☆ ◆◆◇ ✓ (see content/social/governance-frameworks.md) — 2027-01-02
+21. ~~**7.1** DARPA Research Models~~ — ★★☆ ◆◆◇ ✓ (see content/policy/darpa-research-models.md) — 2027-01-02
 
 ### 2.3 Bicameral Architecture Designs
 Two-chamber agent design where one subsystem generates proposals and another critiques/approves them, preventing runaway optimization.
