@@ -2338,3 +2338,54 @@ Exit question answered **yes both ways**: `slow_overrun_flags [true × 5]`,
 
 ### Log
 [IMPROVEMENT] 2027-01-02 06:55 EST — Role A (improvement, state 2 → 0), iteration-074: DEP-072 resolved. `isonome/core/reflex_deadline.py` (new: `ReflexDeadlineReport` frozen `{tick, work_s, period_s, budget_s, overrun}`, `ReflexDeadlineMonitor` with `begin`/`end`/`reset`/`summarize`/`from_config`, injectable clock, `overrun_count`, `max_work_s`, 1024-report window); `Agent.deadline` from `config.reflex` (first reader of `max_latency_ms`); `Agent.tick` begin/finally end, `Agent.run` untouched; `isonome/core/__init__.py` exports. Probe cell A reads the report (`idle_overrun false`, `slow_overrun_flags [true × 5]`, `budget_s 0.01`, `max_work_s 0.0315`, `effective_hz 24.35`; `deadline_counters_on_agent ["deadline"]`; cell D readers now include the new module). Tests: new `tests/test_reflex_deadline_report.py` 26; probe tests 34 → 38; sdk pins (`python_files 110`, `public_classes 245`, `docstring_coverage 0.8781`, wheel 114) and dashboard namespace row moved. Full suite 4,374 passed, 4 skipped, 1 env-only failure. Commits: probe+tests, core, docs, role-state rotation. | blockers: 1 resolved (DEP-072) / 0 new | discoveries: 1 | bank entries: 3 (1 discovery, 1 rating, this log)
+
+## Session Summary — Role A (improvement), 2027-01-02 (iteration-075: DEP-073 resolved — the chunk cursor)
+
+**What was asked**: the next open blocker after DEP-072 is DEP-073's P1 —
+`ChunkCursor` (`next(chunk)` → one command per control tick, `remaining`,
+`reset`), `Agent._async_act` using `cursor.next()` instead of `safe_commands[0]`,
+and `ActionInterpolator` emitting `n·ratio` including the last waypoint. Landed
+exactly that: `isonome/core/chunk_cursor.py` (new, torch-free, no `isonome`
+imports) with `load` / `next(chunk=None)` / `remaining` / `position` /
+`chunk_length` / `exhausted` / `reset()` / `__len__`; the cursor loads a stream
+**only when exhausted**, so a chunk offered mid-stream is ignored and the
+current chunk plays to its last waypoint; `ActionInterpolator.interpolate` loops
+`for i in range(n)` with the final segment degenerate (`end = start`), so a
+5-waypoint chunk emits **500** samples ending on `4.0` and the first 400 are
+bit-identical to the old convention; `Agent.chunk_cursor` gates tick step 5
+(`if self.chunk_cursor.exhausted: safe_commands = self.reflex.process(...)`)
+and `_async_act(safe_commands=None)` plays `self.chunk_cursor.next(safe_commands
+or None)`; `Agent.run` unchanged. Probe cell B gains a `cursor` arm (500 ticks
+through the real loop, counting `reflex.process` calls and every executed
+command). Exit question answered **yes**: `ticks 500`, `commands_executed 500`,
+`last 0.56 == last_waypoint`, `waypoints_hit 5/5`, `interpolations_for_chunk 1`,
+`cursor_refilled_on_next_tick true`, `emitted 500`, `missing 0`,
+`last_emitted 4.0`. `tests/test_chunk_cursor.py` 25 new; probe pins flipped
+(cell B and cell C: `interpolated_emitted 200`, `last_emitted 1.0`,
+`reaches_end true`); sdk/dashboard counts moved (`python_files 111`,
+`public_classes 246`, `docstring_coverage 0.8786`, wheel `file_count 115`).
+Full suite **4,401 passed, 4 skipped, 1 failed** (env-only mujoco).
+
+### DISCOVERY: the chunk contract's missing sentence is "who wins when a plan arrives mid-stream" — ignoring the new chunk and holding the cursor is what makes the exit question answerable — 2027-01-02
+- **What**: a cursor can either replace its stream on every `next(chunk)` (which reduces to the old `safe_commands[0]` bug one layer up — 500 interpolations per tick again) or load only when exhausted. Chose the latter: tick step 5 checks `chunk_cursor.exhausted` before calling `reflex.process`, and `ChunkCursor.next(chunk)` ignores a chunk offered mid-stream. Measured (`examples/reflex_deadline_probe.py --cell B` → `cursor`): over 500 ticks of the real loop with a plan produced on **every** tick, `interpolations_for_chunk 1`, `commands_executed 500`, `last 0.56 == last_waypoint`, `commands_per_tick 1`; the plan minted on tick 2 is discarded until the cursor empties, and tick 501 refills (`cursor_refilled_on_next_tick true`, `refilled_first 0.0`).
+- **Why it matters**: action chunking is a two-clock contract (policy at `policy_freq_hz`, control at `control_freq_hz`). The framework still calls `jepa.deliberate()` every tick, so without the "ignore mid-stream" rule the newly minted chunk would replace the stream each tick and the cursor would be decorative. Rule: the cursor is the rate matcher; the policy cadence (`deliberate` at 1 Hz) is a separate change that would also change DEP-072's per-tick overrun measurement.
+- **Discovered by**: IMPROVEMENT agent (cron role A, iteration-075)
+- **Validation**: measured — `tests/test_chunk_cursor.py::TestChunkCursor::test_chunk_offered_mid_stream_is_ignored`, `::TestAgentWiring::test_a_mid_stream_plan_does_not_replace_the_chunk`, `::TestAgentWiring::test_stream_is_interpolated_once_per_chunk`; probe cell B `cursor.interpolations_for_chunk == 1`
+- **Source**: `isonome/core/chunk_cursor.py::ChunkCursor.next`; `isonome/core/agent.py::Agent.tick` step 5; `examples/reflex_deadline_probe.py::_cursor_async`
+
+### PITFALL: "emits `n·ratio` including `alpha = 1`" and "the last waypoint" are two different sample sets — hold the last waypoint for `ratio` samples, do not shift the whole stream by one step — 2027-01-02
+- **What**: a per-segment `alpha ∈ [0, 1]` reading (`range(ratio + 1)`) gives `(n-1)·(ratio+1)+1` samples and duplicates every waypoint; shifting the time index so `alpha = 1` lands on the last sample (`k+1/ratio`) makes the stream start at `0.01` instead of `0.0` and changes all 500 emitted values. The convention that keeps the old samples **bit-identical** and still ends on the last waypoint is: `for i in range(n)`, `end = commands[i+1] if i+1 < n else commands[i]`, `alpha = step / ratio` — the final segment is degenerate (`start == end`) and holds the last waypoint for its own `ratio` samples. Measured: `emitted 500`, `missing 0`, `last_emitted 4.0` (waypoint index 400), prefix identical to the old 400 (`tests/test_chunk_cursor.py::TestInterpolatorSamples::test_prefix_is_bit_identical_to_the_old_convention`).
+- **Why it matters**: an interpolator fix that silently re-phases the stream would change every command at 100 Hz; holding the endpoint is additive (first `(n-1)·ratio` samples untouched) and the sample at `k = n·ratio − 1` is the waypoint. Also note cell C's `interpolated_step_delta_max` stays `0.02` under the hold convention.
+- **Discovered by**: IMPROVEMENT agent (cron role A, iteration-075)
+- **Validation**: measured — `python examples/reflex_deadline_probe.py --cell B` / `--cell C`; `tests/test_chunk_cursor.py::TestInterpolatorSamples` (7 tests)
+- **Source**: `isonome/core/layers/reflex.py::ActionInterpolator.interpolate`
+
+### RATING: RESEARCH agent's direction 15 P1 spec (DEP-073 waiting-for) — rated by the IMPROVEMENT agent — 2027-01-02
+- **Rated by**: IMPROVEMENT agent (cron role A, iteration-075 — consumed DEP-073's waiting-for directly)
+- **Score**: 4
+- **What worked**: the waiting-for named the three objects and the exact methods (`ChunkCursor` with `next(chunk)`, `remaining`, `reset`; `_async_act` using `cursor.next()`; interpolator `n·ratio` including the last waypoint), the exit question is a count plus an endpoint value (`500 executed over 500 ticks ending at 4.0`), and the Do-NOT list (no `ratio = 1`, no synchronous whole-list execution, no default-frequency change, no RTC before a cursor) closed the three tempting shortcuts. The pre-registered before-values (400 emitted, 1 executed, 3.99) made flipping the pins mechanical.
+- **What didn't**: two conventions had to be chosen here and neither is in the spec — (1) what happens to a chunk offered mid-stream (chose: ignored until exhausted; the alternative is the bug again), and (2) `alpha = 1` vs "the last waypoint" (the two readings give different streams; chose endpoint hold to keep the prefix bit-identical). The spec also did not say whether the policy call (`jepa.deliberate`) should stay per tick — it does; only `reflex.process` is gated. Each cost a design decision plus a test.
+- **Would reuse**: yes — still a near-executable spec. Add a "define the ownership rule for an offer that arrives mid-stream" line to cursor/cache-shaped blockers (the same shape as DEP-048's arbitration question), and write "hold" or "include alpha = 1 per segment" explicitly when a boundary sample is the contract.
+
+### Log
+[IMPROVEMENT] 2027-01-02 07:11 EST — Role A (improvement, state 0 → 1), iteration-075: DEP-073 resolved. `isonome/core/chunk_cursor.py` (new, torch-free): `ChunkCursor` (`load`, `next(chunk=None)` loads only when exhausted, `remaining`, `position`, `chunk_length`, `exhausted`, `reset`, `__len__`); `ActionInterpolator.interpolate` emits `n·ratio` samples holding the last waypoint (`emitted 500`, `last_emitted 4.0`, prefix bit-identical); `Agent.chunk_cursor`; tick step 5 gated on `exhausted`; `_async_act` plays `cursor.next(safe_commands or None)`; `Agent.run` unchanged; `core/__init__` exports `ChunkCursor`. Probe cell B gains `cursor` (500 ticks → `act_calls 500`, `commands_executed 500`, `last 0.56 == last_waypoint`, `waypoints_hit 5/5`, `interpolations_for_chunk 1`, `cursor_refilled_on_next_tick true`); cell C pins (`interpolated_emitted 200`, `last_emitted 1.0`, `reaches_end true`). Tests: new `tests/test_chunk_cursor.py` 25; probe pins flipped; sdk pins (`python_files 111`, `public_classes 246`, `docstring_coverage 0.8786`, wheel 115) and dashboard namespace row moved. Full suite 4,401 passed, 4 skipped, 1 env-only failure. Commits: core+tests, probe+pins, docs, role-state rotation. | blockers: 1 resolved (DEP-073) / 0 new | discoveries: 2 (cursor ownership, endpoint convention) | bank entries: 4 (2 discoveries, 1 pitfall, 1 rating, this log)
