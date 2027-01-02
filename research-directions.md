@@ -142,6 +142,7 @@ Objective: Ground the company's long-term vision in coherent philosophical and s
 ### 5.1 Social Governance Frameworks
 Designing governance structures for tech-enabled communities/cities. Researching charter cities, network states, and decentralized governance primitives.
 - **Publishability**: ★★☆ | **Contribution**: ◆◆◇
+- **Status**: ✓ Completed 2027-01-02 → `content/social/governance-frameworks.md`
 
 ### 5.2 Galactic Imperialism as Conceptual Framework
 Using imperial expansion and civilization-building as a mental model for long-term technological deployment. Not political advocacy — systems thinking at civilization scale.
@@ -224,6 +225,34 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 ---
 
 ## Completed Research
+
+### 5.1 — 2027-01-02
+- **Findings**: content/social/governance-frameworks.md
+- **Publishability**: ★★☆ | **Contribution**: ◆◆◇ | **Quality**: 4/5
+- **Summary**: The governance structures that produce measurable outcomes are
+  **constraint systems**, not voting systems. (1) **Charter evidence**: Miklian
+  (2026) compares 23 charter-city / network-state jurisdictions 2015–2024 and
+  finds charter cities +**2.3 pp** GDP growth over host regions, high variance
+  for network states, and — the part the promotional material omits — **elite
+  capture and marginalised local voice**. (2) **Durability is borrowed**: the
+  Honduran National Congress **partially repealed** the ZEDE framework in 2022
+  and the Supreme Court declared it unconstitutional; Próspera's answer was
+  **ICSID ARB/23/2** under CAFTA-DR — a charter is a contract with a principal
+  who can be outvoted. (3) **Voting fails under measurement**: Bennett et al.
+  (AFT 2026) prove no wallet-balance rule survives a permissionless chain —
+  Sybil amplification **1,172×–4,039×** for quadratic voting, **>229,000×** for
+  steeper power rules; on Uniswap a **$300M** vote for **≈$75K**; and Balietti
+  et al. (2026), over **127,281 proposals / ~51M votes** on Snapshot, measure
+  **+58.8 pp** voting-power share for author-selected choices (+27.1 approving,
+  +7.7 first-listed) — agenda power survives the removal of hierarchy. (4) **What
+  survives**: Ostrom's eight principles (boundaries, monitoring, graduated
+  sanctions, conflict resolution, nested enterprises) and the agent-era
+  delegation papers — South et al. 2025 (OAuth 2.0/OIDC agent credentials;
+  natural-language permissions → auditable access control) and Ibrahim & Li 2026
+  (recursive delegation, **scope attenuation**, delegation as contract). Rules
+  R0–R8; the transferable object is a **grant** `(grantor, grantee, scope,
+  expiry, attenuation, revocation, accountability)` — DEP-065's shape — not a
+  gate. Nothing new registered; DEP-065 and DEP-064 are the framework consumers.
 
 ### 2.6 — 2027-01-02
 - **Findings**: content/multi-agent/mcp-integration.md
@@ -595,6 +624,7 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 17. ~~**3.1** Open-Source Agentic SDK~~ — ★☆☆ ◆◆◆ ✓ (see content/robotics/open-source-agentic-sdk.md) — 2027-01-01
 18. ~~**4.3** CLI Tool Design + Documentation Systems~~ — ★☆☆ ◆◆◇ ✓ (see content/systems/cli-tool-design-documentation.md) — 2027-01-01
 19. ~~**2.6** MCP Integration~~ — ★☆☆ ◆◆◇ ✓ (see content/multi-agent/mcp-integration.md) — 2027-01-02
+20. ~~**5.1** Social Governance Frameworks~~ — ★★☆ ◆◆◇ ✓ (see content/social/governance-frameworks.md) — 2027-01-02
 
 ### 2.3 Bicameral Architecture Designs
 Two-chamber agent design where one subsystem generates proposals and another critiques/approves them, preventing runaway optimization.
