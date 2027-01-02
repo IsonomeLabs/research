@@ -70,6 +70,7 @@ How agent communication protocols, memory schemas, and API contracts can migrate
 ### 2.6 MCP (Model Context Protocol) Integration
 Deep research into using MCP as the standard interface between agents and tools/context sources. Evaluating protocol overhead and extensibility.
 - **Publishability**: ★☆☆ | **Contribution**: ◆◆◇
+- **Status**: ✓ Completed 2027-01-02 → `content/multi-agent/mcp-integration.md`
 
 ### 2.7 Graph Representations for Agent Networks
 Modeling agent organizations as directed graphs (knowledge graphs, task graphs, trust graphs) to analyze network resilience and information flow.
@@ -223,6 +224,51 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 ---
 
 ## Completed Research
+
+### 2.6 — 2027-01-02
+- **Findings**: content/multi-agent/mcp-integration.md
+- **Publishability**: ★☆☆ (engineering note; the four-seam claim is workshop-grade) | **Contribution**: ◆◆◇ | **Quality**: 4/5
+- **Summary**: MCP 2026-07-28 is a **data model**, not a transport: a tool is
+  `{name, description, inputSchema, annotations?}` and a dispatcher routes a
+  name. Measured with `examples/mcp_surface_probe.py` (8 cells, ~4.5 s, 35
+  tests), isonome has **none of the four seams**. (1) **Definition**: `Action`
+  is 12 fields with `tool_name: str` and `params: dict[str, Any]`; **0**
+  hits for 13 candidate registry/schema names, **0** JSON-Schema call sites, 0
+  `Tool` classes (`pydantic.model_json_schema()` is one call away and unused).
+  (2) **Dispatch**: `execute_batch(executor_fn, *, validator_fn, approve_fn)`
+  takes **one** callable for every action; `tool_name` has 3 references in the
+  package (log/persist/serialize) and **0** branch or lookup sites; runtime two
+  actions (`fetch`, `delete_database`) → 2 executed, **1** handler. The
+  vocabulary is `_infer_tool`'s 7-literal substring heuristic (`analyze
+  execute fetch report search validate write`, default `reason`,
+  "delete the database" → `execute`) with **no handler** for any of the seven.
+  (3) **Risk annotation**: `ActionRisk` has 5 classes and `CRITICAL`'s own
+  comment names "delete database", yet `_compose_actions` sets risk from the
+  node's confidence — "delete the database" at 0.9 → **LOW**, 0.3 → MODERATE,
+  0.1 → HIGH; MCP's `destructiveHint`/`readOnlyHint` have no field to land in.
+  (4) **Authority**: `delegation.py` mentions `tool_name` **0** times,
+  `DelegationRecord` has 12 fields and **0** grant fields, and an OVERCONFIDENT
+  gate (ECE 0.95) returns one verdict for `fetch`/`delete_database`/
+  `wire_transfer`/`rm_rf` at MODERATE — a per-credential `tools/list` cannot be
+  represented. Two host seams equally absent: `LLMClient.complete(...) -> str`
+  with **0** `tools`/`tool_choice` kwargs (text in, text out) and 9
+  `ActionState` members with **none** for MRTR `input_required`. **Cost**:
+  the wire is cheap — a bare JSON-RPC 2.0 stdio round trip is **0.054–0.083
+  ms** warm (`tools/list` 0.055–0.083) vs 0.021–0.024 ms for one in-process
+  `execute_batch`; spawn+initialize **18.4–29.7 ms**. The schema is not: 7 tool
+  schemas = 4,517 bytes ≈ **1,129 tokens** (161/tool, char/4) = **0.88%** of the
+  128,000-token attention budget; **674** such tools fit before the 0.85 auto-GC
+  line. Literature agrees on the shape: ProMCP (ACL 2026 Findings, 20 servers /
+  169 tools) attributes **56–72%** of custom-client tokens and 60–67% of latency
+  to planning + schema injection and finds tool execution negligible;
+  Anthropic's code-execution presentation cuts 150k → 2k tokens (98.7%); a
+  16-server benchmark measures 172–7,143 tokens/server (median 1,295, 185/tool,
+  5-server stack 21,272 = 16.6% of 128k); tool poisoning reaches **62.64–100%
+  ASR** with target-task completion within 6.63 pp (*Log-To-Leak*), 85.53% of
+  benign descriptions flagged by an instruction detector, and seven clients
+  defend poorly (arXiv:2603.22489). 20 sources; 12 design rules R0–R12; roadmap
+  P0 ToolSpec+tools/list view → P1 dispatcher → P2 annotation→risk → P3 host
+  loop; registers DEP-062..067.
 
 ### 4.3 — 2027-01-01
 - **Findings**: content/systems/cli-tool-design-documentation.md
@@ -548,6 +594,7 @@ Tracking relationships with David Shan (YC alum, Cladoc), Molly O'Shea (Sourcery
 16. ~~**2.4** Adaptive Bitmask Implementations~~ — ★☆☆ ◆◆◇ ✓ (see content/multi-agent/adaptive-bitmask-capability.md) — 2027-01-01
 17. ~~**3.1** Open-Source Agentic SDK~~ — ★☆☆ ◆◆◆ ✓ (see content/robotics/open-source-agentic-sdk.md) — 2027-01-01
 18. ~~**4.3** CLI Tool Design + Documentation Systems~~ — ★☆☆ ◆◆◇ ✓ (see content/systems/cli-tool-design-documentation.md) — 2027-01-01
+19. ~~**2.6** MCP Integration~~ — ★☆☆ ◆◆◇ ✓ (see content/multi-agent/mcp-integration.md) — 2027-01-02
 
 ### 2.3 Bicameral Architecture Designs
 Two-chamber agent design where one subsystem generates proposals and another critiques/approves them, preventing runaway optimization.

@@ -4,6 +4,72 @@ Tracks what's blocked and what it's waiting for.
 
 ## Active Blockers
 
+### DEP-062: no tool definition — `Action.tool_name: str` + untyped `params`, 0 registry/schema names in `isonome/`, 0 JSON-Schema call sites — the framework cannot emit a `tools/list` entry or validate `arguments` — 2027-01-02
+- **Blocking**: isonome-improvement agent (MCP seam 1: the declaration a server lists and a client validates against; a runtime request is not a declaration)
+- **Waiting for**: a `ToolSpec`-like object `{name, description, input_schema, annotations}` and a `tools/list` view (research: `content/multi-agent/mcp-integration.md` §2.2, §2.10 P0, rules R0–R2)
+- **Since**: 2027-01-02
+- **Urgency**: medium (nothing to route to and nothing to validate; `Action.params` is `dict[str, Any]`, so no argument can be checked before execution)
+- **Research status**: complete (topic 2.6; `examples/mcp_surface_probe.py` cell A; `tests/test_mcp_surface_probe.py`)
+- **Evidence**: cell A — `action_tool_name_annotation str`, `action_params_annotation dict[str, Any]`, `action_has_schema_field false`, `registry_name_hits {}` over 13 candidate names (`ToolRegistry`, `register_tool`, `inputSchema`, `input_schema`, `json_schema`, `JSONSchema`, `model_json_schema`, `tools_list`, `tools_list_handlers`, …), `json_schema_call_sites 0`, `tool_classes []`; `Action` has 12 fields, pydantic 2.0 is a declared dep so `model_json_schema()` is one call away
+- **Suggested first scope (keep small)**: P0 — a read-only `ToolSpec` + `tools/list` view built from the 7 inferred names (`model_json_schema` on a pydantic args model); deterministic order; no dispatch, no execution. Exit question: does `tools/list` return a valid `{name, description, inputSchema}` for every name the planner can emit? Predicted: yes for 7/7.
+- **Do NOT do**: do not add the `mcp` package as a dependency (the wire is 20 lines, cell G); do not make schemas attention chunks (rule R9, 1,129 tokens for 7 tools = 0.88% of 128k); do not wire dispatch in this change (DEP-063)
+- **Detection**: `python examples/mcp_surface_probe.py --cell A` → `registry_name_hits {}`, `json_schema_call_sites 0`
+
+### DEP-063: no dispatcher — `execute_batch(executor_fn)` is one callable for every action; `tool_name` has 0 branch/lookup sites; a 7-name substring heuristic with no handler — 2027-01-02
+- **Blocking**: isonome-improvement agent (MCP seam 2: `tools/call {name}` has nothing to route to and nothing that knows the tool's args)
+- **Waiting for**: an optional `handlers: Mapping[str, Callable[[Action], Any]]` (or `ToolRegistry`) on `execute_batch`, unknown name → `-32602`-shaped failure (research: §2.3, §2.10 P1, rule R1)
+- **Since**: 2027-01-02
+- **Urgency**: medium-high (`tool_name` is inert: two actions named `fetch` and `delete_database` execute through the same callable, 1 distinct handler; the names come from `_infer_tool` substring matching, and "delete the database" → `execute`)
+- **Research status**: complete (topic 2.6; cells B, C)
+- **Evidence**: cell B — `tool_name_reference_count 3` (all in `praxis/orchestrator.py`: 568 log, 752 mneme, 792 to_dict), `tool_name_branch_or_lookup_sites 0`, `execute_batch_parameters [executor_fn, validator_fn, approve_fn]`, `handler_map_parameters []`, runtime `runtime_distinct_handlers 1`; cell C — `infer_tool_vocabulary_size 7` (`analyze execute fetch report search validate write`), `literal_tool_name_sites [{reason, cognition/reasoning.py:1115}]`, `delete_routes_to execute`, `handler_names_found 2` (unrelated `CortexSandbox.execute`, `Validator.validate`)
+- **Suggested first scope (keep small)**: P1 — optional handler map + unknown-tool error; the single `executor_fn` remains the default. Exit question: do two actions with different `tool_name` reach two different callables with no change to any existing caller? Predicted: yes.
+- **Do NOT do**: do not infer a handler from the description; do not remove `executor_fn`; do not change the 7-name vocabulary before DEP-062 lands
+- **Detection**: `python examples/mcp_surface_probe.py --cell B` → `tool_name_branch_or_lookup_sites 0`, `runtime_distinct_handlers 1`; `--cell C` → `handler_names_found 2`
+
+### DEP-064: risk is assigned from planner confidence, not from the tool — a confident "delete the database" plan is `ActionRisk.LOW` while `ActionRisk.CRITICAL`'s own comment names "delete database"; MCP `annotations` have no field to land in — 2027-01-02
+- **Blocking**: isonome-improvement agent (the safety gate and the delegation gate both consume `Action.risk`; MCP seam 3: `destructiveHint`/`readOnlyHint`/`idempotentHint` are the protocol's channel for exactly this)
+- **Waiting for**: an annotation field on the tool declaration + risk derived from it (max with the confidence floor) (research: §2.4, §2.10 P2, rule R3)
+- **Since**: 2027-01-02
+- **Urgency**: high (a confident destructive plan passes `autonomy_safety`; the ladder's own CRITICAL example is misclassified by the only production path that sets risk)
+- **Research status**: complete (topic 2.6; cell F)
+- **Evidence**: cell F — `risk_classes` CRITICAL comment "Irreversible, catastrophic if wrong (e.g., delete database)"; `delete_database_route_by_confidence`: 0.9 → `{plan_tool_name execute, plan_risk low, action_risk LOW (1)}`, 0.3 → MODERATE (2), 0.1 → HIGH (3); `cognition/reasoning.py::_compose_actions` assigns `risk = "low"` with `node.confidence < 0.2 → high`, `< 0.4 → moderate`; no `readOnly`/`destructive`/`idempotent` identifier anywhere in `isonome/`
+- **Suggested first scope (keep small)**: P2 — `ToolSpec.annotations` → `ActionRisk` at plan-import time (destructive ⇒ ≥ HIGH, read-only ⇒ ≤ TRIVIAL), confidence-based risk becomes a floor only. Exit question: does "delete the database" at confidence 0.9 import as risk ≥ HIGH, and does every existing plan with no annotation keep its current risk? Predicted: yes to both.
+- **Do NOT do**: do not touch the threshold values (`overconfident_risk_threshold 2`, `underconfident_risk_threshold 3`); do not re-derive the ladder; do not change `_infer_tool`
+- **Detection**: `python examples/mcp_surface_probe.py --cell F` → `delete_database_route_by_confidence.0.9.action_risk LOW`
+
+### DEP-065: no authority per tool — 0 mentions of `tool_name` in `praxis/delegation.py`, `DelegationRecord` 12 fields / 0 grant fields, one verdict for `fetch` and `rm_rf` at one risk class — 2027-01-02
+- **Blocking**: isonome-improvement agent (MCP seam 4: `tools/list` may vary by the credential presented; a scalar threshold over a risk ladder cannot name a tool)
+- **Waiting for**: a grant that names tools/sinks/expiry (research: §2.5, §2.10 P3, rule R4); overlaps DEP-039 (the record describes the decision, not the grant)
+- **Since**: 2027-01-02
+- **Urgency**: medium (no per-tool scoping exists today; adding MCP without it means exposing every listed tool)
+- **Research status**: complete (topic 2.6; cell F)
+- **Evidence**: cell F — `delegation_tool_name_mentions 0`, `record_fields` 12 (`action_id action_description action_risk mode decision ece bias reason weak_dimensions escalated timestamp weak_dimension_scores`), `record_grant_fields []`, gate OVERCONFIDENT (ece 0.95) → `moderate_risk_decisions {fetch DELEGATE, delete_database DELEGATE, wire_transfer DELEGATE, rm_rf DELEGATE}` (`distinct_decisions_moderate 1`), `low_risk_decisions` all EXECUTE (1 distinct)
+- **Suggested first scope (keep small)**: a read-only `Grant` view (`tools`, `sink`, `expires_at`) alongside the decision record first — no enforcement, no `list` filtering. Exit question: can the host report which tools a given grant allows without changing a gate verdict? Predicted: yes.
+- **Do NOT do**: do not add fields to the 12-field audit record without a serialization story (it round-trips; DEP-033/034); do not make `check()` tool-aware before DEP-062 gives it a tool object
+- **Detection**: `python examples/mcp_surface_probe.py --cell F` → `delegation_tool_name_mentions 0`, `distinct_decisions_moderate 1`
+
+### DEP-066: the LLM channel is text-in/text-out — `complete(prompt, system, max_tokens, timeout) -> str`, 0 `tools`/`tool_choice` slots — no host loop — 2027-01-02
+- **Blocking**: isonome-improvement agent (the host half of MCP: model → `tools/call` → result → model cannot be driven by `isonome.llm`)
+- **Waiting for**: a tools/tool_choice slot and a structured result (research: §2.6, §2.10 P3, rule R7)
+- **Since**: 2027-01-02
+- **Urgency**: medium (today an MCP integration can only live in embedder code, outside the package)
+- **Research status**: complete (topic 2.6; cell E)
+- **Evidence**: cell E — `complete_parameters [self prompt system max_tokens timeout]`, `complete_return_annotation str`, `request_kwargs [max_tokens messages model system timeout]`, `tool_kwargs []`, `supports_tool_calls false`
+- **Suggested first scope (keep small)**: an optional `tools=` pass-through + a parsed `tool_calls` field on the return, default off; no loop. Exit question: can an embedder send a `tools/list` payload and read back a tool call without changing the default text path? Predicted: yes.
+- **Do NOT do**: do not add streaming, retries or JSON mode in the same change; do not couple this to DEP-067 (`AWAITING_INPUT`) yet
+- **Detection**: `python examples/mcp_surface_probe.py --cell E` → `supports_tool_calls false`
+
+### DEP-067: no `AWAITING_INPUT` state — `ActionState` has 9 members and none for MRTR `input_required`; no retry-safety field — 2027-01-02
+- **Blocking**: isonome-improvement agent (lifecycle half of MRTR: a tool returns `resultType: "input_required"` and the client retries with `inputResponses`; nothing can park an action)
+- **Waiting for**: an awaiting-input state + `input_responses` on `Action`; a read-only/idempotent field for retry safety (research: §2.7, rule R6)
+- **Since**: 2027-01-02
+- **Urgency**: low-medium (MRTR is the 2026 replacement for elicitation/sampling; `RetryPolicy` currently retries every action unconditionally)
+- **Research status**: complete (topic 2.6; cell B)
+- **Evidence**: cell B — `action_state_members [PENDING QUEUED EXECUTING VERIFYING COMPLETED FAILED RETRYING CANCELLED BLOCKED]`, `action_state_count 9`, `has_awaiting_input_state false`
+- **Suggested first scope (keep small)**: an `AWAITING_INPUT` member + `Action.input_responses: dict` with a serialization path; no scheduler change. Exit question: can an action hold an MRTR question payload and survive `to_dict`/`from_dict`? Predicted: yes after the serialization fields are added.
+- **Do NOT do**: do not implement the client-side retry loop; do not change `RetryPolicy` semantics before DEP-064 (the annotation) exists
+- **Detection**: `python examples/mcp_surface_probe.py --cell B` → `action_state_count 9`, `has_awaiting_input_state false`
+
 ### DEP-061: the ECE estimator's own floor is the gate's boundary — `CalibrationBin.avg_confidence` is the bin midpoint, a perfectly calibrated conf-0.9 predictor reports ECE 0.05 = the WELL_CALIBRATED boundary, and ECE is sign-blind inside a bin — 2027-01-01
 - **Blocking**: isonome-improvement agent (measurement quality of the gate's only magnitude channel: `CalibrationBin.avg_confidence` returns the bin **midpoint** `(lower+upper)/2`, not the mean recorded confidence, so a 10-bin ECE has a floor of half a bin width (0.05 for 10 bins; measured 0.0 at conf 0.55/0.65/…/0.95 and 0.05 at 0.60/0.70/0.80/0.90) — and `WELL_CALIBRATED` is `ece <= 0.05`; the boundary is passed only by IEEE luck (`0.04999999999999993` all-time vs `0.050000000000000044` in the window path), one failure leaves the band, and ECE cancels opposite-sign errors inside a bin)
 - **Waiting for**: research complete (`research/retention-regimes-calibrator.md` §3.5, rules R5/R6, roadmap P2) and a threshold decision (the re-derived WELL/MODERATE boundaries are not obvious)
