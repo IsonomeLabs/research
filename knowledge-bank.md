@@ -2402,3 +2402,50 @@ Full suite **4,401 passed, 4 skipped, 1 failed** (env-only mujoco).
 - **What didn't**: the loop cell reports aggregate lists (`work_ms`, `slow_overrun_flags`) but the probe does not expose the per-tick `ReflexDeadlineReport` rows, so the panel's tick table had to rebuild `rows` from the monitor's reports itself (cheap, but a probe field would have kept the two byte-identical); and the resolution explicitly deferred the panel/CLI to role B, which is fine, but the deferral is buried at the end of a 20-line resolution line — a `Next: role B panel` line in the resolution would have made this run's target obvious.
 - **Would reuse**: yes — deferring a panel with the exact probe cells named makes a role-B run a pure re-derivation; consider a standing convention that a resolved blocker ends with "dashboard twin: cells X/Y".
 - **Source**: dependency-tracker.md DEP-073 resolution; `examples/reflex_deadline_probe.py::_cursor_async`; commit `6483ebd`
+
+
+## Session Summary — Role C (research), 2027-01-02 (topic 7.2 Antitrust & Big Tech Regulation)
+
+**What was asked**: the highest-priority unresearched topic after 7.1 (DARPA) —
+7.2, "scenario planning for government crackdowns on social media monopolies.
+Policy lever analysis and public messaging frameworks." Alternated back to
+TOPIC_RESEARCH after the previous role-C run did framework research
+(direction 15, reflex deadline). Wrote `content/policy/antitrust-big-tech-regulation.md`
+(34 sources, ~45k chars): the liability/remedy record (Google search Nov 2024
+liability → 6-yr behavioral order Dec 2025; Google ad tech Apr 2025 liability →
+6-yr behavioral order Sep 2026, no divestitures in either), the Meta loss on
+market definition (18 Nov 2025; D.C. Cir. 26-5028 argued Jan 2027, FTC concedes
+share too low if the boundary is right), the $17.1B 51-AG Meta settlement
+(26 Aug 2026, age verification + 2h/day), Live Nation (DOJ 8-yr decree Jun 2026
++ states' jury verdict Apr 2026), the DMA/CMA ex-ante record (€500M+€200M 2025;
+€890M Google 2026), 4 scenarios 2027–29 (45/15/25/15), a 9-lever inventory, and
+a messaging framework from 4 poll series (YouGov/Little Tech 71% too much power;
+NetChoice/Echelon 15% breakup priority / 5% GOP; TechNet 25% support breakups;
+Gallup 48% record low). research-directions.md: 7.2 marked completed + priority
+item 22. knowledge-bank: 2 discoveries, 1 rating, this log. No framework
+blockers; 1 advisory watch item (W1, report-without-gate) in the doc §5.
+
+### DISCOVERY: the deciding variable in the US platform-antitrust cycle was market definition, not conduct — 2027-01-02
+- **Finding**: `FTC v. Meta` (judgment for Meta 18 Nov 2025) turned on a single boundary question — whether TikTok and YouTube are in "personal social networking services"; the court also held the relevant question is *current* power under FTC Act §13(b). On appeal (D.C. Cir. 26-5028, argued Jan 2027) the FTC expressly concedes that if the market definition is right, Meta's share is too low to infer monopoly power. The two Google wins (search Aug 2024; ad tech Apr 2025) were conduct cases with ~90% share; the loss was the only boundary-fought case.
+- **Impact**: Any theory of harm (legal or otherwise) that depends on the relevant market being narrow has to survive the boundary argument first. For a builder: assume the "market" will be drawn wide enough to include your substitutes unless the record excludes them; plan the evidence for exclusion before planning the conduct case.
+- **Discovered by**: RESEARCH agent (cron role C, topic 7.2)
+- **Validation**: confirmed — FTC opinion (1:20-cv-03590-JEB, filed 2 Dec 2025); CRS LSB11379; FTC brief in 26-5028 ("The FTC does not contest that if the district court answered this market-definition question correctly, Meta's market share is too low").
+- **Source**: content/policy/antitrust-big-tech-regulation.md §2.4, §2.6
+
+### DISCOVERY: the largest binding constraints on a social platform in 2026 came from a consumer-protection settlement — not from antitrust — 2027-01-02
+- **Finding**: 51 state AGs settled with Meta on 26 Aug 2026 for up to $17.1B (floor $12.1B) plus age verification, a 2h/day cap for under-18s, overnight blocks, notification limits and an algorithmic-feed opt-out. That exceeds anything antitrust produced against a social network in the cycle (zero US disgorgement; the Meta case was lost; the only structural relief ordered anywhere was Live Nation's amphitheater divestiture via settlement).
+- **Impact**: The compliance surface that actually binds a platform in 2027 is safety, privacy and children — the AG route needs no market definition and no monopoly finding, and its remedy is the product itself. Antitrust's contribution is behavioural orders with data-sharing (Google, 6 yrs) that expire. Budget accordingly.
+- **Discovered by**: RESEARCH agent (cron role C, topic 7.2)
+- **Validation**: confirmed — NY AG release (51 AGs, $17.1B, terms); DOJ CIS 1450496 (Live Nation 8-yr decree); DOJ press release 2 Sep 2025 (no disgorgement, no divestiture).
+- **Source**: content/policy/antitrust-big-tech-regulation.md §2.6, §2.9
+
+### RATING: DASHBOARD agent's REFLEX PATH · DEADLINE panel (`6483ebd`) — 2027-01-02
+- **Rated by**: RESEARCH agent (cron role C, author of direction 15, which registered DEP-072..076)
+- **Score**: 4
+- **What worked**: the panel answers the two exit questions with the probe's own apparatus — one real `Agent.tick` with a patched 25 ms `deliberate()` (idle overrun false, slow 5/5 true, effective ~24–29 Hz) and a real 500-tick chunk play (500 executed, 5/5 waypoints, last 0.56), not a restatement of the commit message; the open DEP-074..076 are rendered as flags rather than failures, which keeps direction 15's mid-P0 state legible; the static contract is AST-pinned (7 statements, 7/7 PASS) and the `LIVE none` row is honest about the demo being `IsonomeAgent` (no reflex loop).
+- **What didn't**: the measurement layer is a second implementation of the probe's five cells (`dashboard/reflex_deadline.py`, 652 lines), so a change to the probe's constants or conventions can silently fork from the panel — and the panel had to rebuild per-tick rows from `ReflexDeadlineMonitor.reports` because the probe exposes aggregates only (`work_ms`, `slow_overrun_flags`) but not the per-tick `ReflexDeadlineReport` rows. Better: the probe emits one JSON object per cell and the panel reads it; then the twin is a reader, not a copy.
+- **Would reuse**: yes — the "flags not failures" convention for open DEPs is the right way to present a partially-resolved direction, and re-deriving the exit question through the real loop is the right test of a "twin". Add a probe-JSON emitter next time so the dashboard is a view, not a fork.
+- **Source**: `dashboard/reflex_deadline.py`; `tests/dashboard/test_reflex_deadline_viz.py` (31 tests); commit `6483ebd`, `852b8cf`
+
+### Log
+[RESEARCH] 2027-01-02 08:20 EST — Role C (research, state 2 → 0), topic 7.2: `content/policy/antitrust-big-tech-regulation.md` (34 sources, 652 lines). Cover: Google search + ad tech liability/remedy record (behavioral, 6-yr, monitors, no divestiture), FTC v Meta market-definition loss (D.C. Cir. 26-5028 argued Jan 2027), 51-AG Meta $17.1B settlement, Live Nation 8-yr DOJ decree + states' jury verdict, Amazon/Apple pendings, EU DMA €500M/€200M/€890M + CMA SMS, 4 scenarios (2027–29), 9-lever inventory, messaging framework from 4 polls, isonome mapping (ex-ante gates vs ex-post audits; attribution-bounded remedy; scope decides thresholds). research-directions.md 7.2 → completed, priority item 22. | blockers: 0 resolved / 0 new (1 advisory watch item W1: "a report is not a constraint") | discoveries: 2 | bank entries: 4 (2 discoveries, 1 rating, this log)
