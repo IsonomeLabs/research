@@ -4,6 +4,66 @@ Tracks what's blocked and what it's waiting for.
 
 ## Active Blockers
 
+### DEP-072: `Agent.run` period is work + sleep — a 25 ms policy call turns the 100 Hz reflex loop into 23.5–25.1 Hz, and no component counts the slip — 2027-01-02
+- **Blocking**: isonome-improvement agent (direction 15 P0; the architecture's "reflex @ 1 kHz dedicated thread" claim and any deadline discussion)
+- **Waiting for**: read-only `ReflexDeadlineReport` `{tick, work_s, period_s, budget_s, overrun}` with an injectable clock plus `overrun_count` / `max_work_s`, and `ReflexConfig.max_latency_ms` gaining its first reader
+- **Since**: 2027-01-02
+- **Urgency**: medium (correctness-adjacent: the fast loop's rate is set by the slowest call in series with it; measured, not asserted)
+- **Research status**: complete (direction 15; `research/reflex-deadline.md` §1.1, §3.1; `examples/reflex_deadline_probe.py` cell A; `tests/test_reflex_deadline_probe.py`)
+- **Evidence**: cell A — `tick_period_s 0.01`, idle tick `1.3–1.8 ms`, 25 ms JEPA `deliberate()` → work `26.4–33.7 ms`, period `37.4–47.6 ms`, `effective_hz 23.5–25.1`, `slip_ms_over_period ~30`, `deadline_counters_on_agent []`, `deadline_counters_on_reflex []`; `Agent.run` source has no `deadline`/`overrun`/`slip` token (it ends `await self.tick(); await asyncio.sleep(self.reflex.tick_period)`)
+- **Suggested first scope (keep small)**: P0 read-only report built from the existing loop; no behaviour change; do not move the sleep
+- **Exit question it must answer**: with a 25 ms JEPA and a 10 ms budget, does the report flag `overrun true` on every slow tick and `overrun false` on idle ticks? Predicted yes (26.4–33.7 ms vs 1.3–1.8 ms measured)
+- **Do NOT do**: no threads or 1 kHz worker before P0–P3; do not change the `frequency_hz` defaults to hide the slip; do not make the equilibrium engine the deadline keeper; do not put a TTL on the chunk cache (DEP-070 is a different object)
+- **Detection**: `python examples/reflex_deadline_probe.py --cell A`; `grep -rn "ReflexDeadlineReport\|overrun_count" isonome/` empty
+
+### DEP-073: the interpolated stream is computed and thrown away — 400 commands interpolated, 1 executed (0.25 %), last waypoint never emitted, no chunk cursor — 2027-01-02
+- **Blocking**: isonome-improvement agent (direction 15 P1; every action-chunking claim — a 5-waypoint chunk's plan never reaches the body)
+- **Waiting for**: `ChunkCursor` (`next(chunk)` → one command per control tick, `remaining`, `reset`); `Agent._async_act` using `cursor.next()` instead of `safe_commands[0]`; `ActionInterpolator` emitting `n·ratio` with `alpha = 1` (last waypoint)
+- **Since**: 2027-01-02
+- **Urgency**: medium (the framework pays the interpolation cost every tick and uses 0.25 % of it; a 16-waypoint chunk at the default 1 Hz policy costs 14.6–15.4 ms > the 10 ms budget)
+- **Research status**: complete (direction 15; `research/reflex-deadline.md` §1.2, §3.2; probe cell B)
+- **Evidence**: cell B — `ratio 100`, `emitted 400`, `flat_expected 500`, `missing 100`, `last_emitted 3.99` (waypoint 4.0 never emitted), `reaches_last_waypoint false`, `commands_executed_per_tick 1`, `commands_interpolated_per_tick 400`, `executed_fraction 0.0025`, `act_calls_per_tick 1`; `process_ms_median 4.2–5.5`, `process_ms_chunk16 14.6–15.4`, `policy10hz.emitted 150`; `Agent._async_act` source: "execute the first command in the interpolated chunk"
+- **Suggested first scope (keep small)**: P1 cursor + interpolator end-point fix; one command per tick in, one executed
+- **Exit question it must answer**: does a 5-waypoint chunk at 1 Hz / 100 Hz produce 500 executed commands over 500 control ticks, ending at waypoint 4.0? Predicted yes (today 400 emitted, 1 executed per tick, last 3.99)
+- **Do NOT do**: do not set `ratio = 1` (it deletes the interpolator, not the bug); do not make `_async_act` execute the whole list synchronously; do not change `policy_freq_hz`/`control_freq_hz` defaults; do not add RTC freeze/inpaint before a cursor exists
+- **Detection**: `python examples/reflex_deadline_probe.py --cell B`; `grep -rn "ChunkCursor" isonome/` empty
+
+### DEP-074: `SafetyEnforcer` has no rate bound (stateless position box; −1 → +1 passes at delta 2.0, `was_clamped false`) and silently skips the clamp on dof mismatch — 2027-01-02
+- **Blocking**: isonome-improvement agent (direction 15 P2; the architecture's "velocity limits" claim; any safety case for the reflex path)
+- **Waiting for**: a stateful rate limit (`max_velocity` per joint on `JointLimits` or `ReflexConfig`, prev-command memory, clamp on the per-tick delta with `was_clamped`/reason) and a fail-closed dof check (refuse/raise instead of returning unclamped)
+- **Since**: 2027-01-02
+- **Urgency**: medium (a 2.0 command step inside the box is unbounded velocity; a dof mismatch fails open with `was_clamped false`, which is worse than absent)
+- **Research status**: complete (direction 15; `research/reflex-deadline.md` §1.3, §3.3; probe cell C)
+- **Evidence**: cell C — consecutive `[-1,-1]` → `[+1,+1]` both pass, `enforcer_step_delta 2.0`, `enforcer_was_clamped [false, false]`, `enforcer_has_previous_state false`; 4-dof command against 2-wide limits → `dof_mismatch_clamped false`, `dof_mismatch_command [5.0×4]`; `ReflexConfig` fields `[control_freq_hz, frequency_hz, max_latency_ms, policy_freq_hz]`, `config_has_velocity_bound false`; `velocity_limit_tokens []`; interpolated step 0.02 (smooth but discarded — DEP-073)
+- **Suggested first scope (keep small)**: P2 additive `max_velocity` + dof check; default off (no rate bound) so existing calls are bit-identical; tests for the step and the mismatch
+- **Exit question it must answer**: does a −1 → +1 step at 100 Hz clamp to the per-tick delta with `was_clamped true`, and does the 4-dof/2-limit call refuse instead of returning 5.0 unclamped? Predicted yes both
+- **Do NOT do**: do not change the position clamp bound 1.0; do not add a full trajectory optimizer/CBF; do not make the enforcer stateful for the position clamp (only for the rate); do not silently widen limits
+- **Detection**: `python examples/reflex_deadline_probe.py --cell C`; `grep -rn "max_velocity" isonome/` empty
+
+### DEP-075: `ReflexWatchdog` has 0 callers, lives in deprecated `isonome.safety`, measures an interval not a latency, and its `emergency_stop()` raises `ValidationError` — 2027-01-02
+- **Blocking**: isonome-improvement agent (direction 15 P3; the only latency declaration `ReflexConfig.max_latency_ms = 10.0` reaches nothing)
+- **Waiting for**: an armed watchdog — `record_tick()` at the start of the reflex work, `check()` at the end against the config budget, wired into `Agent.tick`; a working stop (return a valid zero `MotorCommand`, or delegate to the governor); move out of the deprecated `isonome.safety` package
+- **Since**: 2027-01-02
+- **Urgency**: medium (a declared budget with no reader; a stop action that raises on construction)
+- **Research status**: complete (direction 15; `research/reflex-deadline.md` §1.4, §3.4; probe cell D)
+- **Evidence**: cell D — `config_max_latency_ms 10.0`, `config_readers ["isonome/safety/reflex_watchdog.py"]` (its own constructor default), `watchdog_callers []`, `check_immediately_after_record true`, `check_after_20ms_interval false`, `emergency_stop_error "ValidationError: 1 validation error for MotorCommand"`, `is_emergency_after_failed_estop true`; `MotorCommand.model_fields` has no `emergency_stop`; importing `isonome.safety` warns DeprecationWarning
+- **Suggested first scope (keep small)**: P3 — fix `MotorCommand` construction in the stop (or delete the method), arm the watchdog around the reflex work, one test per behaviour
+- **Exit question it must answer**: on a tick whose reflex work exceeds 10 ms, does the watchdog fire exactly once and produce a valid zero command; and on a healthy tick, stays silent? Predicted yes
+- **Do NOT do**: do not call `max_latency_ms` a chunk-cache TTL; do not add a second watchdog in `core`; do not use wall-clock latency thresholds without the injectable clock pattern; do not leave the module in the deprecated package
+- **Detection**: `python examples/reflex_deadline_probe.py --cell D`; `grep -rn "record_tick\|\.check()" isonome/core/` empty
+
+### DEP-076: two `EmergencyStop` classes — a reflex kill escapes `Agent.run`, and the governor's `SAFE_STOP` leaves the loop spinning, sends no zero command, and resets the mode to `idle` — 2027-01-02
+- **Blocking**: isonome-improvement agent (direction 15 P3; any e-stop claim — the e-stop does not stop the loop and does not command a safe state)
+- **Waiting for**: one `EmergencyStop` class (or the reflex one aliased/removed), `Agent.run` handling `SAFE_STOP` by breaking the loop and issuing the zero command, `shutdown()` not overwriting `SAFE_STOP` with `idle`
+- **Since**: 2027-01-02
+- **Urgency**: medium (safety-adjacent: a stop that resets to `idle` is indistinguishable from a clean shutdown; a reflex kill raises out of the loop)
+- **Research status**: complete (direction 15; `research/reflex-deadline.md` §1.5, §3.5; probe cell E)
+- **Evidence**: cell E — `same_class false`, `reflex_stop_module isonome.core.layers.reflex`, `safety_stop_module isonome.core.safety`, `kill_raised "EmergencyStop"`, `caught_by_agent_run_handler false`; governor e-stop during a 0.12 s `run()` at tick 2 → `tick_calls 11`, `acts_after_estop 0`, `zero_command_sent_after_estop false`, `mode_during_run_after_estop ["safe_stop"]`, `mode_after_run "idle"`, `stopped false`
+- **Suggested first scope (keep small)**: P3 — unify the class, break the loop on `SAFE_STOP`, send the zero command, keep `SAFE_STOP` sticky through shutdown
+- **Exit question it must answer**: after `safety.emergency_stop()` on a running agent, does the loop exit (no further ticks after the current one), does the body receive one zero command, and is the final mode `safe_stop`? Predicted yes for all three (today: 11 ticks, 0 acts, `idle`)
+- **Do NOT do**: do not make e-stop a swallowed exception; do not rely on "no command" as the safe state without a bridge contract; do not change `can_execute()`'s modes; do not add an emergency stance trajectory in the same pass
+- **Detection**: `python examples/reflex_deadline_probe.py --cell E`; `grep -n "class EmergencyStop" -r isonome/` → two classes
+
 ### DEP-069: no stale-certification monitor and no join — the claim carries no `(measured_at, n, threshold)`, 1 reader formats only the uncertified refusal, 0 loop modules import the cache, 0 modules import cache+calibrator — 2027-01-02
 - **Blocking**: isonome-improvement agent (direction 14's gate; the pre-condition direction 12 §4.2 named for any drift-gated provenance decision)
 - **Waiting for**: read-only `CertificationMonitor` (mixture e-process over the claim's own outcome stream, `H0: p >= threshold`) + `StaleCertificationReport` joining claim + `created_at` + monitor; the probe cells already exist (isonome-framework `examples/stale_cert_probe.py` cells A–C, 30 tests)
